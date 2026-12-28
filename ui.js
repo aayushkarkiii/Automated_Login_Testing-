@@ -26,15 +26,17 @@ function configure(changedSite) {
   reveal(false);
   if (changedSite) {
     $("authorized").checked = false;
-    $("url").value = custom ? "" : local ? location.origin + "/practice" : "https://www.saucedemo.com/";
-    $("username").value = custom ? "" : local ? "tester" : "standard_user";
+    $("url").value = custom ? "" : local ? location.origin + "/practice" : "https://practicetestautomation.com/practice-test-login/";
+    $("username").value = custom ? "" : local ? "tester" : "student";
     $("password").value = "";
   }
   if (!custom) {
-    $("password").value = rejecting() ? "incorrect" : local ? "practice123" : "secret_sauce";
+    $("password").value = local
+      ? (rejecting() ? "incorrect" : "practice123")
+      : (rejecting() ? "incorrectPassword" : "Password123");
   }
   $("hint").textContent = custom ? "Use a dedicated test account. Reports omit credentials." :
-    local ? "This simulated login stays on your device." : "Use only public SauceDemo credentials.";
+    local ? "This simulated login stays on your device." : "Practice Test Automation · Use only the public demo account.";
 }
 form.onchange = event => {
   if (event.target.name === "profile") configure(true);

@@ -8,7 +8,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from app import Dashboard
-from check import run, save_report, origin, SetupError
+from check import PRESETS, SetupError, chrome, origin, run, save_report
 
 
 def example(**fields):
@@ -56,6 +56,23 @@ class BrowserTests(unittest.TestCase):
                 with urllib.request.urlopen(self.server.url + route, timeout=4) as response:
                     self.assertEqual(response.headers.get_content_type(), mime)
                     self.assertIn(marker, response.read())
+
+    def test_online_demo_prefills_public_examples_without_submitting(self):
+        with chrome() as browser:
+            browser.get(self.server.url)
+
+            def value(field):
+                return browser.find_element("id", field).get_property("value")
+
+            browser.find_element("css selector", 'input[value="demo"]').click()
+            self.assertEqual(value("url"), PRESETS["demo"]["url"])
+            self.assertEqual(value("username"), "student")
+            self.assertEqual(value("password"), "Password123")
+            browser.find_element("css selector", 'input[value="Rejected"]').click()
+            self.assertEqual(value("password"), "incorrectPassword")
+            browser.find_element("css selector", 'input[value="custom"]').click()
+            for field in ("url", "username", "password"):
+                self.assertEqual(value(field), "")
 
     def test_custom_sign_in_auto_and_report(self):
         result = run(example(url=self.practice + "?private=omitted"), self.practice)

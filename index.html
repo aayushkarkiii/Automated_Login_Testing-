@@ -33,7 +33,7 @@
 <h2><svg><use href="#settings"/></svg>Test setup</h2>
 <div class="tabs">
 <label><input type="radio" name="profile" value="practice" checked>Local practice</label>
-<label><input type="radio" name="profile" value="sauce">SauceDemo</label>
+<label><input type="radio" name="profile" value="demo">Online demo</label>
 <label><input type="radio" name="profile" value="custom">Custom site</label>
 </div>
 <label for="url">Login URL</label>
@@ -98,7 +98,7 @@
 <dialog><button id="close" aria-label="Close">×</button>
 <h2>How it works</h2>
 <p><b>Local practice</b> uses a simulated form on this computer. Switch the expected outcome to try a rejected sign-in. Both practice profiles fill in public test data.</p>
-<p><b>SauceDemo</b> sends one sign-in to www.saucedemo.com. Use only its public test accounts.</p>
+<p><b>Online demo</b> runs the Practice Test Automation login exercise with its public student account. Choose the expected outcome to fill the matching example password.</p>
 <p><b>Custom site</b> is for a trusted site you have permission to test. Enter its final HTTPS login URL, and a dedicated test account. The test looks for common sign-out controls. You can specify a CSS selector for any element unique to the signed-in page. For example, a button with id="logout" has selector <code>#logout</code>.</p>
 <p>For a rejection test, supply inputs that should be rejected and the error selector. An unexpected outcome fails. Missing or ambiguous evidence gives an inconclusive result.</p>
 <p>Use a single-step form without MFA, SSO or CAPTCHA. Each test uses a clean Chrome session. The app sends the inputs to your local runner and the test site. It omits credentials and URL paths from reports.</p>

@@ -33,7 +33,16 @@ Selenium Manager may need internet access on the first test to obtain a matching
 3. Keep **Sign-in is rejected** selected and change the local password back to `practice123`. The sign-in succeeds, so this test fails.
 4. Open **View report**. Reports are also available in the project's `reports/` folder after shutdown.
 
-**SauceDemo** targets [the public Swag Labs demo](https://www.saucedemo.com/). Use its public test accounts only. It requires internet access. Its page structure may change.
+## Online demo
+
+Select **Online demo** to try [Practice Test Automation](https://practicetestautomation.com/practice-test-login/). This public exercise requires internet access. Use only the example credentials it provides.
+
+| Expected outcome | Username | Prefilled password | Evidence of a passing test |
+| --- | --- | --- | --- |
+| Sign-in succeeds | `student` | `Password123` | The Log out link appears on the success page. |
+| Sign-in is rejected | `student` | `incorrectPassword` | The login page displays an error. |
+
+Choose the expected outcome and click **Run login test**. If the site is unavailable or its layout changes, the result may be inconclusive.
 
 ## Test an authorized site
 

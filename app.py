@@ -6,7 +6,7 @@ import webbrowser
 from dataclasses import asdict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from check import ROOT, run, save_report
+from check import PRESETS, ROOT, run, save_report
 
 
 class Dashboard(ThreadingHTTPServer):
@@ -73,7 +73,7 @@ class Handler(BaseHTTPRequestHandler):
             self.connection.settimeout(10)
             req = json.loads(self.rfile.read(size))
             if (not isinstance(req, dict) or
-                    req.get("profile") not in ("custom", "practice", "sauce") or
+                    req.get("profile") not in ("custom", *PRESETS) or
                     req.get("expected") not in ("Accepted", "Rejected") or
                     not all(isinstance(req.get(k), str) for k in
                             ("url", "username", "password", "userField", "passwordField",

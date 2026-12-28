@@ -15,7 +15,7 @@ from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 
 ROOT = Path(__file__).resolve().parent
-SAUCE = "https://www.saucedemo.com/"
+DEMO_URL = "https://practicetestautomation.com/practice-test-login/"
 STEPS = ("Open login page", "Find form controls", "Submit form", "Verify outcome")
 DEFAULTS = {
     "userField": 'input[type=email],input[type=text],input:not([type])',
@@ -26,9 +26,9 @@ SIGNED_IN = ('#logout,#logout-button,[data-test="logout"],[data-testid="logout"]
              'a[href="/logout"],a[href="/signout"],form[action="/logout"] button')
 PRESETS = {
     "practice": dict(**DEFAULTS, success="#logout", error="[role=alert]"),
-    "sauce": dict(url=SAUCE, userField="#user-name", passwordField="#password",
-                  button="#login-button", success="#inventory_container",
-                  error='[data-test="error"]'),
+    "demo": dict(url=DEMO_URL, userField="#username", passwordField="#password",
+                 button="#submit", success='a.wp-block-button__link[href$="/practice-test-login/"]',
+                 error="#error.show"),
 }
 
 
