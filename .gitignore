@@ -1,2 +1,5 @@
 .idea/
 screenshot.jpg
+venv/
+drivers/
+reports/
