@@ -46,6 +46,17 @@ class BrowserTests(unittest.TestCase):
         cls.server.shutdown()
         cls.server.server_close()
 
+    def test_dashboard_serves_assets_from_project_root(self):
+        for route, mime, marker in (
+            ("", "text/html", b"LoginCheck"),
+            ("style.css", "text/css", b".screen"),
+            ("ui.js", "text/javascript", b"form.onsubmit"),
+        ):
+            with self.subTest(route=route):
+                with urllib.request.urlopen(self.server.url + route, timeout=4) as response:
+                    self.assertEqual(response.headers.get_content_type(), mime)
+                    self.assertIn(marker, response.read())
+
     def test_custom_sign_in_auto_and_report(self):
         result = run(example(url=self.practice + "?private=omitted"), self.practice)
         self.assertEqual(result.status, "Passed", result)

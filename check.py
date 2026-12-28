@@ -66,10 +66,9 @@ def origin(url):
         raise SetupError("Use a valid HTTPS login URL or HTTP on localhost. Omit embedded credentials.") from None
 
 
-def chrome(headless=True):
+def chrome():
     options = webdriver.ChromeOptions()
-    if headless:
-        options.add_argument("--headless")
+    options.add_argument("--headless")
     options.add_argument("--window-size=1280,900")
     options.add_experimental_option("prefs", {
         "credentials_enable_service": False,

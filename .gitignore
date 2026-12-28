@@ -1,5 +1,8 @@
 .idea/
-screenshot.jpg
 venv/
-drivers/
+.venv/
+__pycache__/
 reports/
+*.pyc
+drivers/
+screenshot.jpg
