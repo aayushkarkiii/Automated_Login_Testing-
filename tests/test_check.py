@@ -46,7 +46,7 @@ class BrowserTests(unittest.TestCase):
         cls.server.shutdown()
         cls.server.server_close()
 
-    def test_dashboard_serves_assets_from_project_root(self):
+    def test_dashboard_serves_web_assets(self):
         for route, mime, marker in (
             ("", "text/html", b"LoginCheck"),
             ("style.css", "text/css", b".screen"),

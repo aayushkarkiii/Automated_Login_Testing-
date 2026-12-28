@@ -8,6 +8,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from check import PRESETS, ROOT, run, save_report
 
+WEB = ROOT / "web"
+
 
 class Dashboard(ThreadingHTTPServer):
     def __init__(self):
@@ -41,13 +43,13 @@ class Handler(BaseHTTPRequestHandler):
         if self.headers.get("Host") != self.server.host:
             return self.send_error(403)
         if self.path.partition("?")[0] == "/practice":
-            path, mime = ROOT / "practice.html", "text/html"
+            path, mime = WEB / "practice.html", "text/html"
         elif self.path.startswith(self.server.prefix):
             item = self.path[len(self.server.prefix):]
             if item in self.server.reports:
                 path, mime = self.server.reports[item], "text/html"
             elif item in ("", "style.css", "ui.js"):
-                path = ROOT / (item or "index.html")
+                path = WEB / (item or "index.html")
                 mime = {"": "text/html", "style.css": "text/css", "ui.js": "text/javascript"}[item]
             else:
                 return self.send_error(404)
