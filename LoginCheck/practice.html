@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'">
+<title>Practice sign-in • LoginCheck</title>
+<style>
+body{font:16px system-ui;color:#142043;background:#eff3fc;margin:10vh auto;padding:24px;max-width:380px}
+main{padding:30px;background:white;border-radius:18px}
+input,button{display:block;padding:12px;width:100%;box-sizing:border-box;border-radius:8px;border:1px solid #c8d2e4;margin:6px 0 18px;font:inherit}
+button{background:#304ee0;color:white;cursor:pointer}small{color:#52618a}p{color:#b02c37}
+</style>
+<main>
+<small>LoginCheck &nbsp; / &nbsp; Local practice site</small>
+<form>
+<h1>Sign in</h1>
+<label>Username<input name="username" autocomplete="off" required></label>
+<label>Password<input type="password" autocomplete="off" required></label>
+<button type="submit">Sign in</button>
+<p role="alert" hidden>Username or password did not match.</p>
+<small>Try <b>tester</b> with <b>practice123</b>. This simulation stays on your device.</small>
+</form>
+<section hidden><h1>Welcome, tester</h1><button id="logout">Sign out</button></section>
+</main>
+<script>
+const form=document.querySelector('form');
+form.onsubmit=e=>{
+ e.preventDefault();
+ const ok=form.elements[0].value==='tester' && form.elements[1].value==='practice123';
+ form.reset();
+ document.querySelector('[role=alert]').hidden=ok;
+ form.hidden=ok;
+ document.querySelector('section').hidden=!ok;
+};
+document.querySelector('#logout').onclick=()=>location.reload();
+</script>
+</html>

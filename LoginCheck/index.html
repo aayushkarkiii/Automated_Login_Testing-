@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LoginCheck · Test workspace</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="ui.js"></script>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+<symbol id="check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+<symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 2.8q-1 .5-1 2M12 17h.01"/></symbol>
+<symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></symbol>
+<symbol id="user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 7 0 0 1 16 0"/></symbol>
+<symbol id="key" viewBox="0 0 24 24"><path d="M11 10a5.5 5.5 0 1 1 3 3l-3 3H8v3H5l-2 2v-4z"/><circle cx="17.5" cy="6.5" r=".7"/></symbol>
+<symbol id="eye" viewBox="0 0 24 24"><path d="M2 12Q12-3 22 12 12 27 2 12"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="play" viewBox="0 0 24 24"><path d="M6 4 20 12 6 20z" fill="currentColor"/></symbol>
+<symbol id="clock" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 1 7M3 5v5h5M12 7v5l3 2"/></symbol>
+<symbol id="settings" viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></symbol>
+</defs></svg>
+<header><div class="wrap top">
+<strong class="brand"><span class="logo"><svg viewBox="0 0 32 32"><path d="M10 6H5v20h5M22 6h5v20h-5M10 16l4 4 8-9"/></svg></span>LoginCheck</strong>
+<span class="local"><i></i>Local session</span>
+<button id="guide"><svg><use href="#help"/></svg>How it works</button>
+</div></header>
+<main class="wrap">
+<h1>Login test</h1>
+<p class="sub">Check a sign-in flow against the outcome you expect.</p>
+<div class="grid">
+<form id="config" class="card" autocomplete="off">
+<h2><svg><use href="#settings"/></svg>Test setup</h2>
+<div class="tabs">
+<label><input type="radio" name="profile" value="practice" checked>Local practice</label>
+<label><input type="radio" name="profile" value="sauce">SauceDemo</label>
+<label><input type="radio" name="profile" value="custom">Custom site</label>
+</div>
+<label for="url">Login URL</label>
+<div class="field"><svg><use href="#globe"/></svg><input id="url" name="url" type="url" placeholder="https://staging.example.com/login" required readonly></div>
+<div class="pair">
+<div><label for="username">Test username</label>
+<div class="field"><svg><use href="#user"/></svg><input id="username" name="username" spellcheck="false" placeholder="Username or email" required></div></div>
+<div><label for="password">Test password</label>
+<div class="field"><svg><use href="#key"/></svg><input id="password" name="password" type="password" autocomplete="new-password" placeholder="Password" required><button type="button" id="show" aria-label="Show password"><svg><use href="#eye"/></svg></button></div></div>
+</div>
+<fieldset><legend>Expected outcome</legend>
+<label><input type="radio" name="expected" value="Accepted" checked>Sign-in succeeds</label>
+<label><input type="radio" name="expected" value="Rejected">Sign-in is rejected</label>
+</fieldset>
+<div id="custom" hidden>
+<label for="success">Signed-in element <span id="opt"> (optional)</span></label>
+<input id="success" name="success" placeholder="Automatic · looks for a sign-out control" spellcheck="false">
+<label for="error">Login error element <span id="optional">(optional)</span></label>
+<input id="error" name="error" placeholder="e.g. [role=alert]" spellcheck="false">
+<p class="hint">Use CSS selectors for elements that only appear after submission.</p>
+<details><summary>Form controls</summary>
+<p class="hint">Leave blank for automatic detection or enter unique CSS selectors.</p>
+<label for="userField">Username field</label><input id="userField" name="userField" placeholder="Automatic">
+<label for="passwordField">Password field</label><input id="passwordField" name="passwordField" placeholder="Automatic">
+<label for="button">Submit button</label><input id="button" name="button" placeholder="Automatic"></details>
+<label class="consent"><input id="authorized" type="checkbox">I have permission to test this site.</label>
+</div>
+<button id="run" type="submit" disabled><svg><use href="#play"/></svg><span>Run login test</span></button>
+<p id="hint" class="hint">Start the app with python app.py to use this dashboard.</p>
+</form>
+<section class="card monitor">
+<div class="screen" aria-live="polite">
+<div class="meta"><span><i></i>Run status</span><time id="timer">0.00 s</time></div>
+<svg class="art" viewBox="0 0 240 116" fill="none" aria-hidden="true">
+<g stroke="#8294e2" stroke-width="1.5"><path d="M42 42h10m-5-5v10M190 24h8m-4-4v8M182 90h10m-5-5v10M27 76h7m-3-3v6"/>
+<circle cx="62" cy="94" r="2"/><circle cx="173" cy="10" r="2"/></g>
+<g stroke-width="1.8" stroke-linejoin="round">
+<rect x="65" y="18" width="104" height="78" rx="8" fill="#263c82" stroke="#6c83ed"/>
+<rect x="70" y="13" width="104" height="78" rx="8" fill="#1f3065" stroke="#a6bbff"/>
+<path d="M70 32h104" stroke="#a6bbff"/>
+<path d="M80 23h1m6 0h1m6 0h1" stroke="#c7d5ff" stroke-linecap="round" stroke-width="3"/>
+<rect x="84" y="45" width="69" height="11" rx="3" fill="#45599b"/>
+<rect x="84" y="65" width="69" height="11" rx="3" fill="#45599b"/>
+<path d="M91 50.5h27M91 70.5h1m6 0h1m6 0h1m6 0h1" stroke="#bdcfff" stroke-linecap="round" stroke-width="3"/>
+<circle cx="162" cy="81" r="24" fill="#17234a"/>
+<circle class="badge" cx="162" cy="81" r="21" fill="#4e6dff" stroke="#c3d1ff"/>
+<path id="mark" d="M155 81l5 5 10-11" stroke="white" stroke-width="3" stroke-linecap="round"/>
+</g></svg>
+<h2 id="state">Ready to test</h2>
+<p id="message">Run a test to see the result here.</p>
+</div>
+<div class="steps"><h3>Test steps</h3>
+<ol><li>Open login page</li><li>Find form controls</li><li>Submit form</li><li>Verify outcome</li></ol>
+</div>
+</section>
+</div>
+<section class="card history">
+<h2><svg><use href="#clock"/></svg>Recent runs <span id="count">0</span></h2>
+<div id="rows"><p id="empty">No tests yet. Results from this session will appear here.</p></div>
+</section>
+</main>
+<dialog><button id="close" aria-label="Close">×</button>
+<h2>How it works</h2>
+<p><b>Local practice</b> uses a simulated form on this computer. Switch the expected outcome to try a rejected sign-in. Both practice profiles fill in public test data.</p>
+<p><b>SauceDemo</b> sends one sign-in to www.saucedemo.com. Use only its public test accounts.</p>
+<p><b>Custom site</b> is for a trusted site you have permission to test. Enter its final HTTPS login URL, and a dedicated test account. The test looks for common sign-out controls. You can specify a CSS selector for any element unique to the signed-in page. For example, a button with id="logout" has selector <code>#logout</code>.</p>
+<p>For a rejection test, supply inputs that should be rejected and the error selector. An unexpected outcome fails. Missing or ambiguous evidence gives an inconclusive result.</p>
+<p>Use a single-step form without MFA, SSO or CAPTCHA. Each test uses a clean Chrome session. The app sends the inputs to your local runner and the test site. It omits credentials and URL paths from reports.</p>
+</dialog>
+</body></html>

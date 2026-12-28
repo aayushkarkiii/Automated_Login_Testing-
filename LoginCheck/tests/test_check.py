@@ -1,0 +1,83 @@
+import json
+import tempfile
+import threading
+import unittest
+import urllib.error
+import urllib.request
+from pathlib import Path
+from unittest.mock import patch
+
+from app import Dashboard
+from check import run, save_report, origin, SetupError
+
+
+def example(**fields):
+    return dict(dict(profile="custom", url="http://localhost/", username="tester",
+                     password="practice123", expected="Accepted", userField="",
+                     passwordField="", button="", success="", error="[role=alert]",
+                     authorized=True), **fields)
+
+
+class ConfigurationTests(unittest.TestCase):
+    def test_url(self):
+        self.assertEqual(origin("https://QA.example.com:443/login?x=4"), "https://qa.example.com")
+        self.assertEqual(origin("http://[::1]:8000/test"), "http://[::1]:8000")
+        for url in ("http://example.org", "https://user:secret@example.com",
+                    "file:///tmp/test", "https://bad port", "https://localhost:invalid"):
+            with self.subTest(url=url), self.assertRaises(SetupError):
+                origin(url)
+
+    @patch("check.chrome")
+    def test_no_browser_for_missing_consent_or_error_selector(self, chrome):
+        for request in (example(authorized=False), example(error="", expected="Rejected")):
+            self.assertEqual(run(request, "").status, "Inconclusive")
+        chrome.assert_not_called()
+
+
+class BrowserTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.server = Dashboard()
+        threading.Thread(target=cls.server.serve_forever, daemon=True).start()
+        cls.practice = cls.server.origin + "/practice"
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.shutdown()
+        cls.server.server_close()
+
+    def test_custom_sign_in_auto_and_report(self):
+        result = run(example(url=self.practice + "?private=omitted"), self.practice)
+        self.assertEqual(result.status, "Passed", result)
+        with tempfile.TemporaryDirectory() as directory:
+            report = save_report(result, Path(directory)).read_text(encoding="utf8")
+            self.assertIn("Passed", report)
+            for value in ("tester", "practice123", "private=omitted"):
+                self.assertNotIn(value, report)
+
+    def test_practice_ignores_custom_fields_and_detects_rejection(self):
+        result = run(example(profile="practice", expected="Rejected", userField="#missing",
+                             password="wrong"), self.practice)
+        self.assertEqual(result.status, "Passed", result)
+
+    def test_unexpected_rejection(self):
+        result = run(example(url=self.practice, password="wrong"), self.practice)
+        self.assertEqual(result.status, "Failed", result)
+
+    def test_missing_outcome(self):
+        result = run(example(url=self.practice, success="#never"), self.practice, timeout=1)
+        self.assertEqual(result.status, "Inconclusive", result)
+        self.assertEqual(result.step, 3)
+
+    def test_preexisting_outcome(self):
+        result = run(example(url=self.practice, success="body"), self.practice)
+        self.assertEqual(result.status, "Inconclusive", result)
+        self.assertEqual(result.step, 1)
+
+    def test_refuse_foreign_origin(self):
+        request = urllib.request.Request(self.server.url + "run", json.dumps(example()).encode(),
+                                         {"Origin": "https://example.com",
+                                          "Content-Type": "application/json"})
+        with self.assertRaises(urllib.error.HTTPError) as error:
+            urllib.request.urlopen(request, timeout=4)
+        self.assertEqual(error.exception.code, 403)

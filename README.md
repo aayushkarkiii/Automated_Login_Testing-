@@ -1,10 +1,25 @@
-# Automated login tests using Selenium Webdriver, Python and HTML reports.
-Automated login tests of SwagLabs demo application (https://www.saucedemo.com) using Selenium Webdriver, Python, and HTML-reports. 
+# Automated login testing
 
-### Usage:
+## LoginCheck dashboard
 
-To run a specified test from the Tests directory use the following command:
+[LoginCheck](LoginCheck/README.md) runs one Selenium sign-in test at a time in a clean Chrome session. Try the local practice form, SauceDemo, or an authorized test site. Each run produces an HTML report.
+
+With Python 3.10+ and Chrome installed, run these commands from the repository root in a Python environment.
+
 ```sh
-python -m Tests.<test_to_run>
+cd LoginCheck
+python -m pip install -r requirements.txt
+python app.py
 ```
-NOTE: For HTML reports to be generated it is recommended to run the commands directly from the command prompt (cmd) other than from IDE.# Automated_Login_Testing-
+
+Choose **Local practice** and click **Run login test**. See the [setup guide](LoginCheck/README.md) for virtual environments, custom selectors, and how to run the eight automated checks.
+
+## Original SauceDemo suite
+
+The original Python tests remain in [Tests/login.py](Tests/login.py). They use legacy Selenium APIs and machine-specific Windows paths. After configuring that older environment, run the module from the repository root.
+
+```sh
+python -m Tests.login
+```
+
+Use a terminal for the original HTML report runner.
