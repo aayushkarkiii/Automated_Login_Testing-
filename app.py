@@ -10,6 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from time import monotonic
 
 from logincheck.browsers import BROWSERS, REPORTS, ROOT
+from logincheck.exports import FILES
 from logincheck.reports import login_entry, overall, save_report
 from logincheck.runner import run
 from logincheck.sites import SITES, configuration
@@ -52,7 +53,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def headers_for(self, mime):
         self.send_response(200)
-        self.send_header("Content-Type", mime if mime == "image/png" else mime + "; charset=utf-8")
+        self.send_header("Content-Type", mime + "; charset=utf-8" if mime.startswith("text/") else mime)
         self.send_header("Cache-Control", "no-store")
         self.send_header("Referrer-Policy", "no-referrer")
         self.send_header("X-Content-Type-Options", "nosniff")
@@ -76,7 +77,12 @@ class Handler(BaseHTTPRequestHandler):
                 return
             if item in self.server.reports:
                 path = self.server.reports[item]
-                mime = "image/png" if path.suffix == ".png" else "text/html"
+                mime = {
+                    ".png": "image/png",
+                    ".html": "text/html",
+                    ".pdf": "application/pdf",
+                    ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                }[path.suffix]
             elif item in ("", "style.css", "ui.js"):
                 path = WEB / (item or "index.html")
                 mime = {"": "text/html", "style.css": "text/css", "ui.js": "text/javascript"}[item]
@@ -129,7 +135,7 @@ class Handler(BaseHTTPRequestHandler):
             elapsed = monotonic() - start
             try:
                 path = save_report(entries, started, elapsed, REPORTS)
-                self.server.reports[path.name] = path
+                self.server.reports.update({n: REPORTS / n for n in FILES})
                 link = path.name
             except OSError:
                 link = None

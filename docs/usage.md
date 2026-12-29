@@ -1,6 +1,6 @@
 # Running LoginCheck
 
-[Overview](../README.md) · [Test plan](test-plan.md) · [Test cases](test-cases.md)
+[Overview](../README.md) · [Test plan](test-plan.md) · [Case catalog](../logincheck/templates/Test_Cases.xlsx)
 
 ## Setup
 
@@ -19,7 +19,7 @@ Open the private address printed in the terminal if the dashboard does not open 
 
 The site link opens the exercise for manual inspection. Selecting a site alone does not submit a login. Choose the expected outcome before editing local input values. Changing the outcome resets the password. For public exercises, both input fields are read-only and the server supplies the example data. Never enter personal credentials.
 
-Each selected browser runs sequentially. The status panel shows the active browser and step. **Browser results** lists each completed check. Open **View comparison report** to compare browser versions, observed outcomes, elapsed time and screenshots. The latest report is available from the status panel. Earlier files remain under `reports/`.
+Each selected browser runs sequentially. The status panel shows the active browser and step. **Browser results** lists each completed check. Open **View comparison report** to compare browser versions, observed outcomes, elapsed time and screenshots. The latest report is available from the status panel. Use the links in the HTML report to download the Excel workbooks and PDF. The latest run replaces the six files under `reports/`. Copy the folder before editing or running again.
 
 | Result | Interpretation |
 |---|---|
@@ -45,4 +45,4 @@ The command prints the HTML path and exits with a nonzero status for errors, fai
 - **Browser cannot start** — Check the selected browser installation. On restricted networks, install a matching ChromeDriver or geckodriver on PATH. Nonstandard browser locations can be specified with `CHROME_BINARY` or `FIREFOX_BINARY`.
 - **No screenshot** — A browser must reach the intended page. Startup errors, an origin change, a closed window or a write failure can leave no image. The original result still stands.
 - **Public page changes** — Check the published exercise manually. Update its selectors in `logincheck/sites.py` only after confirming the page changed. Keep automated reruns on the built-in form.
-- **Evidence handling** — Reports omit entered credentials. The runner hides input controls before capture, but screenshots may still show messages or other page text. Review and redact evidence before sharing. Keep the HTML and its relative `screenshots/` directory together. Delete local evidence when no longer required.
+- **Evidence handling** — Reports omit entered credentials. The runner hides input controls before capture, but screenshots may still show messages or other page text. Review and redact evidence before sharing. Keep the reports and their relative `screenshots/` directory together. Delete local evidence when no longer required.

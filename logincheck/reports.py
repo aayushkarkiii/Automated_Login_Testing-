@@ -2,8 +2,12 @@
 from collections import Counter
 from dataclasses import dataclass, field
 from html import escape
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from .browsers import REPORTS
+from .exports import BOOKS, FILES, tables, workbook
+from .exports import summary as pdf_summary
 from .runner import STEPS
 
 
@@ -63,8 +67,21 @@ def row_html(entry):
 
 def save_report(entries, started, elapsed, folder=REPORTS, *, suite=False):
     folder.mkdir(exist_ok=True, parents=True)
-    kind = "suite" if suite else "login"
-    path = folder / started.strftime(f"{kind}-%Y%m%d-%H%M%S-%f.html")
+    (folder / "screenshots").mkdir(exist_ok=True)
+    stamp = started.strftime("%Y-%m-%d %H:%M:%S UTC")
+    with TemporaryDirectory(dir=folder) as tmp:
+        stage = Path(tmp)
+        for filename, rows in zip(BOOKS, tables(entries), strict=True):
+            workbook(stage / filename, rows, stamp)
+        pdf_summary(stage / FILES[-1], entries, overall(entries), stamp, elapsed, suite)
+        write_html(stage / FILES[0], entries, started, elapsed, suite)
+        for name in FILES:
+            (stage / name).replace(folder / name)
+    return folder / FILES[0]
+
+
+def write_html(path, entries, started, elapsed, suite):
+    links = " &nbsp; ".join(f'<a href="{n}">{n}</a>' for n in FILES[1:])
     counts = Counter(r.status for r in entries)
     status = overall(entries)
     summary = "".join(f"<span>{escape(key)} · {count}</span>" for key, count in counts.items())
@@ -93,7 +110,7 @@ small{{display:block;color:#526582}}a{{color:#344ecf}}.Inconclusive{{color:#8754
 <h1>{status} · {len(entries)} results</h1>
 {started:%Y-%m-%d %H:%M:%S UTC} &nbsp; · &nbsp; {elapsed:.2f} seconds
 <div>{summary}</div></header>
+<p>{links}</p>
 <table><thead><tr><th>Test</th><th>Result</th><th>Time</th></tr></thead><tbody>{rows}</tbody></table>
 <p>{note} Keep the screenshots folder beside this file.</p></main></html>""",
                     encoding="utf-8")
-    return path

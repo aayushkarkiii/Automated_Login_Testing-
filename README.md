@@ -1,6 +1,6 @@
 # LoginCheck
 
-Compare one sign-in scenario across Chrome and Firefox. Each selected browser runs once in a fresh headless session. LoginCheck saves one HTML report and links screenshots when it can capture a failure.
+Compare one sign-in scenario across Chrome and Firefox. Each selected browser runs once in a fresh headless session. LoginCheck saves four Excel workbooks, an HTML report, a PDF summary and available failure screenshots.
 
 [![LoginCheck comparison results](docs/screenshots/results.png)](docs/screenshots/results.png)
 
@@ -37,12 +37,23 @@ python run_tests.py --browsers chrome firefox --open
 
 List only browsers you have installed. The default is Chrome. Omit `--open` to save without opening the report. Selenium Manager may need internet access to obtain matching drivers. See the [setup and troubleshooting guide](docs/usage.md).
 
-## QA documentation
+## Reports
 
-- [Test plan](docs/test-plan.md) covers scope, risks, browser coverage and release criteria.
-- [Test cases](docs/test-cases.md) include negative scenarios, edge cases and evidence checks.
-- [Execution template](docs/execution-template.md) records a manual comparison and any defect in one place.
-- [Bug history](docs/bug-reports.md) preserves the original reports for the retired selector controls.
+Both the dashboard and the suite refresh the same files in `reports/`. Close open workbooks before running. **Save a copy before making manual edits or running another test.** The HTML report links to the other five files.
+
+| Output | Contents |
+|---|---|
+| [Test_Cases.xlsx](logincheck/templates/Test_Cases.xlsx) | Execution results, the case catalog and a manual run sheet |
+| [Bug_Reports.xlsx](logincheck/templates/Bug_Reports.xlsx) | Findings to review, retired defects, reproduction steps and a defect log |
+| [Edge_Cases.xlsx](logincheck/templates/Edge_Cases.xlsx) | Automated input checks and the boundary checklist |
+| [Cross_Browser_Report.xlsx](logincheck/templates/Cross_Browser_Report.xlsx) | Chrome and Firefox verdicts and timings side by side |
+| Automation_Report.html | Detailed results with links to evidence |
+| Test_Summary.pdf | One-page summary by browser |
+| screenshots/ | Masked PNG captures when available |
+
+The links above open the source templates. Run the suite to populate them. Only the suite runs the edge case groups. A single dashboard run leaves those checks unexecuted. Investigate findings before recording a confirmed defect.
+
+See the [test plan](docs/test-plan.md) for scope, risks and release criteria.
 
 ## Project layout
 
@@ -53,11 +64,13 @@ logincheck/
   browsers.py           Browser setup and masked screenshots
   sites.py              Website list, selectors and practice data
   runner.py             Login actions and outcome checks
-  reports.py            Shared HTML report template
+  reports.py            Report generation and HTML output
+  exports.py            Workbook data and PDF summary
+  templates/            Excel layouts and QA records
 web/                    Dashboard and built-in practice form
 tests/                  Automated regression tests
-docs/                   QA plan, cases, template and dashboard images
-reports/                Local HTML reports, excluded from Git
+docs/                   QA plan, setup guide and dashboard images
+reports/                Generated reports, excluded from Git
   screenshots/          Failure evidence, excluded from Git
 ```
 

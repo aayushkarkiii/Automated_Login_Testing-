@@ -122,8 +122,8 @@ class BrowserTests(unittest.TestCase):
 
     def test_empty_dashboard_fields_block_submission(self):
         with session() as browser:
-            for field in ("username", "password"):
-                with self.subTest(field=field):
+            for code, field in (("TC-15", "username"), ("TC-16", "password")):
+                with self.subTest(case=f"{code} Empty {field}"):
                     dashboard(browser, self.server.url)
                     control = browser.find_element("id", field)
                     control.clear()
@@ -147,8 +147,8 @@ class BrowserTests(unittest.TestCase):
             ("unicode", "téstér", "practice123"),
             ("long password", "tester", "x" * 256),
         )
-        for name, username, password in cases:
-            with self.subTest(case=name):
+        for number, (name, username, password) in enumerate(cases, 5):
+            with self.subTest(case=f"TC-{number:02} {name}"):
                 request = example(url=self.practice, username=username,
                                   password=password, expected="Rejected")
                 result = run(request)

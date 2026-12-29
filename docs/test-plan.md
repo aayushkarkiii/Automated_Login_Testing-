@@ -29,22 +29,11 @@ The suite checks the visible result of a single sign-in. Server-side session sec
 1. **Smoke** — Run TC-01 and TC-02 on the built-in form. Compare each browser's visible outcome with the expected result.
 2. **Regression** — Run `python run_tests.py --browsers chrome firefox`. Review each row and expand grouped edge cases. Configuration checks repeat per browser. They do not establish browser compatibility on their own.
 3. **Failure evidence** — Execute TC-03 and CB-05. Open the report and each PNG. Check the browser, outcome and visibility of the error. Confirm input values are hidden.
-4. **Investigation** — Repeat a difference once on the local form in the affected browser and a passing browser. Record exact steps, environment, observed behavior and sanitized files in the [execution template](execution-template.md). Distinguish an application defect from a driver issue or a changed exercise.
+4. **Investigation** — Repeat a difference once on the local form in the affected browser and a passing browser. Record exact steps, environment, observed behavior and sanitized files in the Manual run sheet of [Test Cases](../logincheck/templates/Test_Cases.xlsx). Distinguish an application defect from a driver issue or a changed exercise.
 5. **Retest** — Repeat the failing case on the fixed build, rerun related cases in the other browsers and link the new report to the original defect.
 
 ## Exit criteria
 
 All required browsers must complete the P0 checks without an unexplained discrepancy. Every failure must have evidence or a recorded capture limitation. No unresolved P0 defect may remain. Record failed, blocked or skipped cases separately and explain any accepted lower-priority risk. A missing browser or an inconclusive result leaves coverage incomplete.
 
-Attach the HTML report and its referenced screenshots to the run record after reviewing them. Keep historical results separate from the current run.
-
-## Verification snapshot
-
-The local verification run used Linux, Python 3.12.14 and Selenium 4.55.0. The same 19 test methods ran for each browser, including configuration and report checks. The dashboard scenarios below were also run separately against the built-in page.
-
-| Browser | Suite | Valid sign-in | Expected rejection | Deliberate mismatch |
-|---|---|---|---|---|
-| Chrome for Testing 156.0.8078.80 | 19/19 | Passed | Passed | Failed, PNG verified |
-| Firefox 153.8.0 | 19/19 | Passed | Passed | Failed, PNG verified |
-
-The mismatch used an incorrect password while expecting success. Each browser correctly detected the opposite result. The dashboard also blocked an empty browser selection, and a passing rerun created a fresh report without stale screenshot links. Public exercise selection and example data were checked without signing in to either external site.
+Attach the six generated reports and referenced screenshots to the run record after reviewing them. Keep historical results separate from the current run.
