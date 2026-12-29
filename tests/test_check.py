@@ -33,6 +33,16 @@ class ConfigurationTests(unittest.TestCase):
             self.assertEqual(run(request, "").status, "Inconclusive")
         chrome.assert_not_called()
 
+    @patch("check.chrome")
+    def test_invalid_credentials_stop_before_browser_launch(self, chrome):
+        for field in ("username", "password"):
+            for value in ("", "a\tb", "a\nb", "a\ue007b"):
+                with self.subTest(field=field, value=repr(value)):
+                    result = run(example(**{field: value}), "")
+                    self.assertEqual(result.status, "Inconclusive")
+                    self.assertIn("nonempty test credentials", result.message)
+        chrome.assert_not_called()
+
 
 class BrowserTests(unittest.TestCase):
     @classmethod
@@ -87,6 +97,59 @@ class BrowserTests(unittest.TestCase):
         result = run(example(profile="practice", expected="Rejected", userField="#missing",
                              password="wrong"), self.practice)
         self.assertEqual(result.status, "Passed", result)
+
+    def test_empty_dashboard_fields_block_submission(self):
+        with chrome() as browser:
+            for field in ("username", "password"):
+                with self.subTest(field=field):
+                    browser.get(self.server.url)
+                    control = browser.find_element("id", field)
+                    control.clear()
+                    browser.find_element("id", "run").click()
+                    self.assertTrue(browser.execute_script(
+                        "return arguments[0].validity.valueMissing", control))
+                    self.assertEqual(browser.switch_to.active_element, control)
+                    self.assertEqual(browser.find_element("id", "state").text, "Ready to test")
+                    self.assertEqual(browser.find_element("id", "count").text, "0")
+
+    def test_practice_rejects_nonmatching_inputs(self):
+        cases = (
+            ("unknown user", "unknown", "practice123"),
+            ("both wrong", "unknown", "wrong"),
+            ("username case", "Tester", "practice123"),
+            ("password case", "tester", "Practice123"),
+            ("leading space", " tester", "practice123"),
+            ("trailing space", "tester", "practice123 "),
+            ("blank username", "   ", "practice123"),
+            ("blank password", "tester", "   "),
+            ("unicode", "téstér", "practice123"),
+            ("long password", "tester", "x" * 256),
+        )
+        for name, username, password in cases:
+            with self.subTest(case=name):
+                request = example(profile="practice", username=username,
+                                  password=password, expected="Rejected")
+                result = run(request, self.practice)
+                self.assertEqual(result.status, "Passed", result)
+                self.assertIn("login error element appeared", result.message)
+
+    def test_unexpected_acceptance(self):
+        result = run(example(profile="practice", expected="Rejected"), self.practice)
+        self.assertEqual(result.status, "Failed", result)
+        self.assertIn("signed-in element appeared", result.message)
+
+    def test_invalid_css_selector(self):
+        result = run(example(url=self.practice, userField="["), self.practice)
+        self.assertEqual(result.status, "Inconclusive", result)
+        self.assertEqual(result.step, 1)
+        self.assertIn("CSS selector is invalid", result.message)
+
+    def test_conflicting_outcome_selectors(self):
+        result = run(example(url=self.practice, success="#logout", error="#logout"),
+                     self.practice)
+        self.assertEqual(result.status, "Inconclusive", result)
+        self.assertEqual(result.step, 3)
+        self.assertIn("Both outcomes matched", result.message)
 
     def test_unexpected_rejection(self):
         result = run(example(url=self.practice, password="wrong"), self.practice)

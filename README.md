@@ -19,6 +19,12 @@ python app.py
 
 Choose **Local practice** → **Run login test** → **View report**. For a live example, select **Online demo** to try [Practice Test Automation](https://practicetestautomation.com/practice-test-login/). Use **Custom site** only with permission and a test account.
 
+## QA portfolio
+
+- [23 test cases](docs/test-cases.md) cover valid and rejected sign-ins, empty fields, whitespace, Unicode, long inputs and conflicting results.
+- [Two open bug reports](docs/bug-reports.md) include reproduction steps, observed behavior, workarounds and retest instructions.
+- [Automated tests](tests/test_check.py) run against the local practice site. The two open issues were verified separately.
+
 ## Project structure
 
 ```text
@@ -28,7 +34,7 @@ LoginCheck/
 ├── requirements.txt  Python dependencies
 ├── web/              Dashboard and practice form
 ├── tests/            Automated tests
-├── docs/             Usage guide and screenshots
+├── docs/             QA cases, bug reports, usage guide and screenshots
 └── reports/          Generated locally after a run
 ```
 
