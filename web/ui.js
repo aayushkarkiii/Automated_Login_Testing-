@@ -77,8 +77,13 @@ function linkTo(url, text) {
 form.onsubmit = async event => {
   event.preventDefault();
   if (busy) return;
-  const req = Object.fromEntries(new FormData(form));
-  req.browsers = new FormData(form).getAll("browsers");
+  const fields = new FormData(form);
+  const req = {profile: fields.get("profile"), expected: fields.get("expected"),
+               browsers: fields.getAll("browsers")};
+  if (req.profile === "practice") {
+    req.username = fields.get("username");
+    req.password = fields.get("password");
+  }
   $("summary").hidden = true;
   const results = [];
   reveal(false);
@@ -97,7 +102,6 @@ form.onsubmit = async event => {
     const response = await fetch("run", {
       method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(req)
     });
-    req.password = "";
     if (!response.ok) {
       display("Inconclusive",response.status === 409 ? "A test is already running." : "Check the form or restart the local app.",0);
       return;

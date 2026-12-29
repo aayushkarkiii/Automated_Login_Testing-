@@ -33,7 +33,7 @@ A failed check takes precedence in a combined verdict. Otherwise any inconclusiv
 
 ```sh
 python run_tests.py --browsers chrome firefox --open
-python run_tests.py --browsers edge
+python run_tests.py --browsers firefox
 ```
 
 Each browser repeats the same suite, including configuration checks that do not launch a browser. The suite starts its own local server. It checks public website selections without submitting anything to those websites. In the suite, a test that deliberately triggers a mismatch passes when LoginCheck correctly reports failure. Nested checks are part of their parent test.
@@ -42,7 +42,7 @@ The command prints the HTML path and exits with a nonzero status for errors, fai
 
 ## Troubleshooting and evidence
 
-- **Browser cannot start** — Check the selected browser installation. On restricted networks, install a matching ChromeDriver, geckodriver or Microsoft Edge WebDriver on PATH. Nonstandard browser locations can be specified with `CHROME_BINARY`, `FIREFOX_BINARY` or `EDGE_BINARY`.
+- **Browser cannot start** — Check the selected browser installation. On restricted networks, install a matching ChromeDriver or geckodriver on PATH. Nonstandard browser locations can be specified with `CHROME_BINARY` or `FIREFOX_BINARY`.
 - **No screenshot** — A browser must reach the intended page. Startup errors, an origin change, a closed window or a write failure can leave no image. The original result still stands.
 - **Public page changes** — Check the published exercise manually. Update its selectors in `logincheck/sites.py` only after confirming the page changed. Keep automated reruns on the built-in form.
 - **Evidence handling** — Reports omit entered credentials. The runner hides input controls before capture, but screenshots may still show messages or other page text. Review and redact evidence before sharing. Keep the HTML and its relative `screenshots/` directory together. Delete local evidence when no longer required.

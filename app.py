@@ -3,17 +3,36 @@ import json
 import secrets
 import threading
 import webbrowser
+from contextlib import suppress
 from dataclasses import asdict
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from time import monotonic
 
 from logincheck.browsers import BROWSERS, REPORTS, ROOT
-from logincheck.runner import run
-from logincheck.sites import SITES
 from logincheck.reports import login_entry, overall, save_report
+from logincheck.runner import run
+from logincheck.sites import SITES, configuration
 
 WEB = ROOT / "web"
+
+
+def parse_run(req, practice_url):
+    """Validate a single scenario before opening any browser."""
+    if not isinstance(req, dict) or req.get("profile") not in tuple(SITES):
+        raise ValueError
+    if req.get("expected") not in ("Accepted", "Rejected"):
+        raise ValueError
+    if req["profile"] == "practice" and not all(
+        isinstance(req.get(key), str) for key in ("username", "password")
+    ):
+        raise ValueError
+    selected = req.get("browsers")
+    if not isinstance(selected, list) or not 1 <= len(selected) <= len(BROWSERS):
+        raise ValueError
+    if any(name not in tuple(BROWSERS) for name in selected) or len(set(selected)) != len(selected):
+        raise ValueError
+    return selected, configuration(req, practice_url)
 
 
 class Dashboard(ThreadingHTTPServer):
@@ -84,17 +103,7 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError
             self.connection.settimeout(10)
             req = json.loads(self.rfile.read(size))
-            if not isinstance(req, dict):
-                raise ValueError
-            selected = req.get("browsers")
-            if (req.get("profile") not in tuple(SITES) or
-                    req.get("expected") not in ("Accepted", "Rejected") or
-                    not isinstance(selected, list) or not 1 <= len(selected) <= len(BROWSERS) or
-                    any(name not in tuple(BROWSERS) for name in selected) or
-                    len(set(selected)) != len(selected) or
-                    (req["profile"] == "practice" and
-                     not all(isinstance(req.get(k), str) for k in ("username", "password")))):
-                raise ValueError
+            selected, cfg = parse_run(req, self.server.origin + "/practice")
         except (ValueError, OSError, RecursionError):
             return self.send_error(400)
         if not self.server.lock.acquire(blocking=False):
@@ -109,16 +118,14 @@ class Handler(BaseHTTPRequestHandler):
             start = monotonic()
             entries = []
             for name in selected:
-                def progress(step):
-                    emit(browser=BROWSERS[name], step=step)
+                def progress(step, browser=name):
+                    emit(browser=BROWSERS[browser], step=step)
 
-                result = run(req, self.server.origin + "/practice", progress,
-                             browser=name, evidence_folder=REPORTS)
+                result = run(cfg, progress, browser=name, evidence_folder=REPORTS)
                 if result.screenshot:
                     self.server.reports[result.screenshot] = REPORTS / result.screenshot
                 entries.append(login_entry(result))
                 emit(result=asdict(result))
-            req.clear()
             elapsed = monotonic() - start
             try:
                 path = save_report(entries, started, elapsed, REPORTS)
@@ -137,7 +144,5 @@ if __name__ == "__main__":
     with Dashboard() as server:
         print(f"Open {server.url}\nStop with Ctrl+C.", flush=True)
         webbrowser.open(server.url)
-        try:
+        with suppress(KeyboardInterrupt):
             server.serve_forever()
-        except KeyboardInterrupt:
-            pass

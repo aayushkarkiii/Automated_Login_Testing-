@@ -2,7 +2,8 @@
 SITES = {
     "practice": dict(name="Built-in practice form", url="/practice",
                      username="tester", password="practice123", rejected="incorrect",
-                     success="#logout", error="[role=alert]"),
+                     userField="input[name=username]", passwordField="input[type=password]",
+                     button="button[type=submit]", success="#logout", error="[role=alert]"),
     "training": dict(name="Practice Test Automation",
                      url="https://practicetestautomation.com/practice-test-login/",
                      username="student", password="Password123", rejected="incorrectPassword",

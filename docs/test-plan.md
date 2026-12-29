@@ -20,14 +20,14 @@ The suite checks the visible result of a single sign-in. Server-side session sec
 ## Test environment and data
 
 - Record the operating system, commit, Python, Selenium, browser and driver versions. Use a fresh headless session for each login check and the same input values for every browser.
-- Target desktop Chrome or Chromium, Firefox and Edge. Use the built-in page for regression. Its only accepted pair is `tester` and `practice123`. Use synthetic data for all other cases.
+- Target desktop Chrome and Firefox. Use the built-in page for regression. Its only accepted pair is `tester` and `practice123`. Use synthetic data for all other cases.
 - For an optional public smoke check, use one of the listed exercises and the supplied example only. Stop on a usage restriction, CAPTCHA or unexpected redirect. Record unavailable services as blocked.
 - Before starting, confirm that the dashboard opens, the chosen drivers start and the reports directory is writable. Record any missing environment as blocked.
 
 ## Execution
 
 1. **Smoke** — Run TC-01 and TC-02 on the built-in form. Compare each browser's visible outcome with the expected result.
-2. **Regression** — Run `python run_tests.py --browsers chrome firefox edge`. Review each row and expand grouped edge cases. Configuration checks repeat per browser. They do not establish browser compatibility on their own.
+2. **Regression** — Run `python run_tests.py --browsers chrome firefox`. Review each row and expand grouped edge cases. Configuration checks repeat per browser. They do not establish browser compatibility on their own.
 3. **Failure evidence** — Execute TC-03 and CB-05. Open the report and each PNG. Check the browser, outcome and visibility of the error. Confirm input values are hidden.
 4. **Investigation** — Repeat a difference once on the local form in the affected browser and a passing browser. Record exact steps, environment, observed behavior and sanitized files in the [execution template](execution-template.md). Distinguish an application defect from a driver issue or a changed exercise.
 5. **Retest** — Repeat the failing case on the fixed build, rerun related cases in the other browsers and link the new report to the original defect.
@@ -40,12 +40,11 @@ Attach the HTML report and its referenced screenshots to the run record after re
 
 ## Verification snapshot
 
-The initial local run used Linux, Python 3.12.14 and Selenium 4.55.0. The same 19 test methods ran for each browser, including configuration and report checks. The dashboard scenarios below were also run separately against the built-in page.
+The local verification run used Linux, Python 3.12.14 and Selenium 4.55.0. The same 19 test methods ran for each browser, including configuration and report checks. The dashboard scenarios below were also run separately against the built-in page.
 
 | Browser | Suite | Valid sign-in | Expected rejection | Deliberate mismatch |
 |---|---|---|---|---|
-| Chromium 156.0.8078.79 | 19/19 | Passed | Passed | Failed, PNG verified |
+| Chrome for Testing 156.0.8078.80 | 19/19 | Passed | Passed | Failed, PNG verified |
 | Firefox 153.8.0 | 19/19 | Passed | Passed | Failed, PNG verified |
-| Edge 159.0.4402.72 | 19/19 | Passed | Passed | Failed, PNG verified |
 
 The mismatch used an incorrect password while expecting success. Each browser correctly detected the opposite result. The dashboard also blocked an empty browser selection, and a passing rerun created a fresh report without stale screenshot links. Public exercise selection and example data were checked without signing in to either external site.

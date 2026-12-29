@@ -1,6 +1,6 @@
 # LoginCheck
 
-Compare one sign-in scenario across Chrome, Firefox and Microsoft Edge. Each selected browser runs once in a fresh headless session. LoginCheck saves one HTML report and links screenshots when it can capture a failure.
+Compare one sign-in scenario across Chrome and Firefox. Each selected browser runs once in a fresh headless session. LoginCheck saves one HTML report and links screenshots when it can capture a failure.
 
 [![LoginCheck comparison results](docs/screenshots/results.png)](docs/screenshots/results.png)
 
@@ -32,7 +32,7 @@ The public exercises are free to access. Availability and page layouts can chang
 ## Run the automated suite
 
 ```sh
-python run_tests.py --browsers chrome firefox edge --open
+python run_tests.py --browsers chrome firefox --open
 ```
 
 List only browsers you have installed. The default is Chrome. Omit `--open` to save without opening the report. Selenium Manager may need internet access to obtain matching drivers. See the [setup and troubleshooting guide](docs/usage.md).

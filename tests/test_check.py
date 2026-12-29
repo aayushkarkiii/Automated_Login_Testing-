@@ -12,21 +12,13 @@ from selenium.webdriver.support.ui import Select, WebDriverWait
 
 from app import Dashboard
 from logincheck.browsers import session
+from logincheck.reports import login_entry, save_report
+from logincheck.runner import Result, SetupError, origin, run
 from logincheck.sites import SITES, configuration
-from logincheck.runner import Result, SetupError, origin, run_config, run as run_site
-from logincheck.reports import save_report, login_entry
 
 
 def example(**fields):
-    return dict(dict(profile="fixture", url="http://localhost/", username="tester",
-                     password="practice123", expected="Accepted", userField="",
-                     passwordField="", button="", success="", error="[role=alert]"), **fields)
-
-
-def run(request, practice_url, timeout=12, **kwargs):
-    if request["profile"] == "fixture":
-        return run_config(request, timeout=timeout, **kwargs)
-    return run_site(request, practice_url, timeout=timeout, **kwargs)
+    return {**SITES["practice"], "url": "http://localhost/", "expected": "Accepted", **fields}
 
 
 def dashboard(browser, url):
@@ -47,7 +39,7 @@ class ConfigurationTests(unittest.TestCase):
     def test_no_browser_for_blank_error_selector(self, browser_session):
         for selector in ("", "   "):
             request = example(error=selector, expected="Rejected")
-            self.assertEqual(run(request, "").status, "Inconclusive")
+            self.assertEqual(run(request).status, "Inconclusive")
         browser_session.assert_not_called()
 
     @patch("logincheck.runner.session")
@@ -55,7 +47,7 @@ class ConfigurationTests(unittest.TestCase):
         for field in ("username", "password"):
             for value in ("", "a\tb", "a\nb", "a\ue007b"):
                 with self.subTest(field=field, value=repr(value)):
-                    result = run(example(**{field: value}), "")
+                    result = run(example(**{field: value}))
                     self.assertEqual(result.status, "Inconclusive")
                     self.assertIn("nonempty test credentials", result.message)
         browser_session.assert_not_called()
@@ -79,16 +71,19 @@ class BrowserTests(unittest.TestCase):
             ("style.css", "text/css", b".screen"),
             ("ui.js", "text/javascript", b"form.onsubmit"),
         ):
-            with self.subTest(route=route):
-                with urllib.request.urlopen(self.server.url + route, timeout=4) as response:
-                    self.assertEqual(response.headers.get_content_type(), mime)
-                    self.assertIn(marker, response.read())
+            url = self.server.url + route
+            with self.subTest(route=route), urllib.request.urlopen(url, timeout=4) as response:
+                self.assertEqual(response.headers.get_content_type(), mime)
+                self.assertIn(marker, response.read())
 
     def test_public_examples_without_submitting(self):
         with session() as browser:
             dashboard(browser, self.server.url)
             picker = Select(browser.find_element("id", "profile"))
             self.assertEqual(len(picker.options), len(SITES))
+            choices = browser.find_elements("css selector", "#browsers input")
+            self.assertEqual([item.get_attribute("value") for item in choices],
+                             ["chrome", "firefox"])
             for key in ("training", "internet"):
                 picker.select_by_value(key)
                 for field in ("username", "password"):
@@ -109,7 +104,7 @@ class BrowserTests(unittest.TestCase):
             self.assertEqual(cfg, dict(SITES[key], expected="Accepted"))
 
     def test_login_and_report(self):
-        result = run(example(url=self.practice + "?private=omitted"), self.practice)
+        result = run(example(url=self.practice + "?private=omitted"))
         self.assertEqual(result.status, "Passed", result)
         with tempfile.TemporaryDirectory() as directory:
             path = save_report([login_entry(result)], datetime.now(timezone.utc),
@@ -120,8 +115,9 @@ class BrowserTests(unittest.TestCase):
                 self.assertNotIn(value, report)
 
     def test_practice_ignores_custom_fields_and_detects_rejection(self):
-        result = run(example(profile="practice", expected="Rejected", userField="#missing",
-                             password="wrong"), self.practice)
+        request = example(profile="practice", expected="Rejected", userField="#missing",
+                          password="wrong")
+        result = run(configuration(request, self.practice))
         self.assertEqual(result.status, "Passed", result)
 
     def test_empty_dashboard_fields_block_submission(self):
@@ -153,26 +149,25 @@ class BrowserTests(unittest.TestCase):
         )
         for name, username, password in cases:
             with self.subTest(case=name):
-                request = example(profile="practice", username=username,
+                request = example(url=self.practice, username=username,
                                   password=password, expected="Rejected")
-                result = run(request, self.practice)
+                result = run(request)
                 self.assertEqual(result.status, "Passed", result)
                 self.assertIn("login error element appeared", result.message)
 
     def test_unexpected_acceptance(self):
-        result = run(example(profile="practice", expected="Rejected"), self.practice)
+        result = run(example(url=self.practice, expected="Rejected"))
         self.assertEqual(result.status, "Failed", result)
         self.assertIn("signed-in element appeared", result.message)
 
     def test_invalid_css_selector(self):
-        result = run(example(url=self.practice, userField="["), self.practice)
+        result = run(example(url=self.practice, userField="["))
         self.assertEqual(result.status, "Inconclusive", result)
         self.assertEqual(result.step, 1)
         self.assertIn("CSS selector is invalid", result.message)
 
     def test_conflicting_outcome_selectors(self):
-        result = run(example(url=self.practice, success="#logout", error="#logout"),
-                     self.practice)
+        result = run(example(url=self.practice, success="#logout", error="#logout"))
         self.assertEqual(result.status, "Inconclusive", result)
         self.assertEqual(result.step, 3)
         self.assertIn("Both outcomes matched", result.message)
@@ -180,7 +175,7 @@ class BrowserTests(unittest.TestCase):
     def test_unexpected_rejection_saves_png(self):
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp)
-            result = run(example(url=self.practice, password="wrong"), self.practice,
+            result = run(example(url=self.practice, password="wrong"),
                          evidence_folder=folder)
             self.assertEqual(result.status, "Failed", result)
             self.assertTrue(result.version)
@@ -190,12 +185,12 @@ class BrowserTests(unittest.TestCase):
             self.assertIn(result.screenshot, path.read_text(encoding="utf8"))
 
     def test_missing_outcome(self):
-        result = run(example(url=self.practice, success="#never"), self.practice, timeout=1)
+        result = run(example(url=self.practice, success="#never"), timeout=1)
         self.assertEqual(result.status, "Inconclusive", result)
         self.assertEqual(result.step, 3)
 
     def test_preexisting_outcome(self):
-        result = run(example(url=self.practice, success="body"), self.practice)
+        result = run(example(url=self.practice, success="body"))
         self.assertEqual(result.status, "Inconclusive", result)
         self.assertEqual(result.step, 1)
 

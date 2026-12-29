@@ -18,7 +18,6 @@ Copy this page once per scenario. Use the same expected outcome and data for eac
 |---|---|---|---|
 | Chrome / Chromium | | Not run | |
 | Firefox | | Not run | |
-| Edge | | Not run | |
 
 Use **Pass**, **Fail**, **Blocked** or **Not run** for the QA verdict. If a scenario deliberately expects LoginCheck to show Failed, that scenario passes when it does.
 

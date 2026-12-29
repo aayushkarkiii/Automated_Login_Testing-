@@ -27,7 +27,7 @@ Start `python app.py`, select the built-in website and choose the browsers to co
 
 ## Runner checks
 
-These cases use local fixtures in the automated suite. Run `python run_tests.py --browsers chrome firefox edge` and expand the corresponding test names. Selectors are internal to the runner.
+These cases use local fixtures in the automated suite. Run `python run_tests.py --browsers chrome firefox` and expand the corresponding test names. Selectors are internal to the runner.
 
 | ID | Fixture | Expected result |
 |---|---|---|

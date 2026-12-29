@@ -6,7 +6,7 @@ button{background:none;padding:0;border:none;cursor:pointer;display:inline-flex;
 svg:not(.art){width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .wrap{max-width:1110px;margin:auto;padding:0 32px}
 header{background:white;border-bottom:1px solid var(--line)}
-.top,.brand,.local,h2,.meta,.meta span,.consent,.row{display:flex;align-items:center}
+.top,.brand,.local,h2,.meta,.meta span,.row{display:flex;align-items:center}
 .top{height:72px;gap:24px}
 .brand{margin-right:auto;font-size:22px;letter-spacing:-.85px;gap:10px}
 .logo{display:grid;place-items:center;background:var(--blue);color:white;border-radius:10px;width:36px;height:36px}
@@ -29,7 +29,7 @@ select{width:100%;font:inherit;background:white;color:inherit;padding:12px;borde
 #browsers label{border:1px solid #dce2ef;border-radius:9px;padding:9px 12px}
 #browsers{gap:10px}
 #browsers label:has(:checked){color:#3048d8;background:#f0f3ff;border-color:#acb9ff}
-label,legend,summary{display:block;font-size:14px;font-weight:600;margin:0 0 7px}
+label,legend{display:block;font-size:14px;font-weight:600;margin:0 0 7px}
 input:not([type=radio],[type=checkbox]){width:100%;min-width:0;height:45px;background:white;border:1px solid #cfd6e4;border-radius:9px;padding:0 12px;outline:none;box-shadow:0 1px 3px #20264f05}
 input::placeholder{color:#7c869c}
 input:not([type=radio],[type=checkbox]):focus{border-color:var(--blue);box-shadow:0 0 0 3px #e6eafe}
