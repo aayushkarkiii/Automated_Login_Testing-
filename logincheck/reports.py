@@ -6,9 +6,9 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from .browsers import REPORTS
-from .exports import BOOKS, FILES, tables, workbook
-from .exports import summary as pdf_summary
 from .runner import STEPS
+
+REPORT_NAME = "Automation_Report.html"
 
 
 @dataclass
@@ -28,19 +28,25 @@ def overall(entries):
         return "Failed"
     if "Inconclusive" in states or not states:
         return "Inconclusive"
-    if "Skipped" in states or "Expected failure" in states:
+    if states.intersection({"Skipped", "Expected failure", "Incomplete"}):
         return "Incomplete"
     return "Passed"
 
 
 def login_entry(result):
     label = f"{result.browser} {result.version}".strip()
-    entry = Entry(f"{result.site} · Expected {result.expected.lower()} login",
+    entry = Entry(f"{result.site} · Expected {result.expected} · Observed {result.observed}",
                   result.status, result.seconds, browser=label, screenshot=result.screenshot)
     entry.problem = f"{STEPS[result.step]} · {result.message}"
     if result.status != "Passed" and not result.screenshot:
         entry.problem += " Screenshot unavailable."
     return entry
+
+
+def screenshot_link(entry):
+    if not entry.screenshot:
+        return ""
+    return f' <a href="{escape(entry.screenshot)}">Screenshot</a>'
 
 
 def row_html(entry):
@@ -53,35 +59,26 @@ def row_html(entry):
         title = f"<strong>{escape(entry.browser)}</strong><br>{title}"
     if entry.cases:
         cases = "".join(f"<li>{escape(c.name)} · <b class='{c.status}'>{c.status}</b> · "
-                        f"{c.seconds:.3f} s</li>" for c in entry.cases)
+                        f"{c.seconds:.3f} s{screenshot_link(c)}</li>" for c in entry.cases)
         title = (f"<details open><summary>{title} ({len(entry.cases)})</summary>"
                  f"<ul>{cases}</ul></details>")
     if entry.problem:
         title += f"<small>{escape(entry.problem)}</small>"
-    images = [r for r in [entry, *entry.cases] if r.screenshot]
-    for i, item in enumerate(images, 1):
-        title += f'<br><a href="{escape(item.screenshot)}">Failure screenshot {i}</a>'
+    title += screenshot_link(entry)
     return (f"<tr><td>{title}</td><td><b class='{entry.status}'>{entry.status}</b></td>"
             f"<td>{entry.seconds:.3f} s</td></tr>")
 
 
 def save_report(entries, started, elapsed, folder=REPORTS, *, suite=False):
     folder.mkdir(exist_ok=True, parents=True)
-    (folder / "screenshots").mkdir(exist_ok=True)
-    stamp = started.strftime("%Y-%m-%d %H:%M:%S UTC")
     with TemporaryDirectory(dir=folder) as tmp:
-        stage = Path(tmp)
-        for filename, rows in zip(BOOKS, tables(entries), strict=True):
-            workbook(stage / filename, rows, stamp)
-        pdf_summary(stage / FILES[-1], entries, overall(entries), stamp, elapsed, suite)
-        write_html(stage / FILES[0], entries, started, elapsed, suite)
-        for name in FILES:
-            (stage / name).replace(folder / name)
-    return folder / FILES[0]
+        staged = Path(tmp) / REPORT_NAME
+        write_html(staged, entries, started, elapsed, suite)
+        staged.replace(folder / REPORT_NAME)
+    return folder / REPORT_NAME
 
 
 def write_html(path, entries, started, elapsed, suite):
-    links = " &nbsp; ".join(f'<a href="{n}">{n}</a>' for n in FILES[1:])
     counts = Counter(r.status for r in entries)
     status = overall(entries)
     summary = "".join(f"<span>{escape(key)} · {count}</span>" for key, count in counts.items())
@@ -103,14 +100,13 @@ table{{background:white;width:100%;border-collapse:collapse;margin:20px 0}}
 td,th{{padding:14px;text-align:left;vertical-align:top;border-bottom:1px solid #dbe2ef}}
 th{{color:#536183}}td:last-child,th:last-child{{text-align:right;white-space:nowrap}}
 summary{{cursor:pointer}}ul{{font-size:14px;padding-left:22px;color:#54617c}}
-small{{display:block;color:#526582}}a{{color:#344ecf}}.Inconclusive{{color:#875410}}.Passed{{color:#087451}}.Failed,.Error{{color:#b31c40}}
+small{{display:block;color:#526582}}a{{color:#344ecf}}.Incomplete,.Inconclusive,.Skipped,.Expected{{color:#875410}}.Passed{{color:#087451}}.Failed,.Error{{color:#b31c40}}
 @media(max-width:560px){{body,ul{{font-size:13px}}td,th{{padding:6px}}td{{overflow-wrap:anywhere}}}}
 </style>
 <main><header>LoginCheck &nbsp; / &nbsp; {heading}
-<h1>{status} · {len(entries)} results</h1>
+<h1>{status} · {len(entries)} {'result' if len(entries) == 1 else 'results'}</h1>
 {started:%Y-%m-%d %H:%M:%S UTC} &nbsp; · &nbsp; {elapsed:.2f} seconds
 <div>{summary}</div></header>
-<p>{links}</p>
 <table><thead><tr><th>Test</th><th>Result</th><th>Time</th></tr></thead><tbody>{rows}</tbody></table>
 <p>{note} Keep the screenshots folder beside this file.</p></main></html>""",
                     encoding="utf-8")

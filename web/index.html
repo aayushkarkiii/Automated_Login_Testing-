@@ -26,7 +26,6 @@
 </div></header>
 <main class="wrap">
 <h1>Cross-browser login test</h1>
-<p class="sub">Run the same sign-in check in each selected browser.</p>
 <div class="grid">
 <form id="config" class="card" autocomplete="off">
 <h2><svg><use href="#settings"/></svg>Test setup</h2>
@@ -40,9 +39,9 @@
 <div><label for="password">Test password</label>
 <div class="field"><svg><use href="#key"/></svg><input id="password" name="password" type="password" autocomplete="new-password" placeholder="Password" required><button type="button" id="show" aria-label="Show password"><svg><use href="#eye"/></svg></button></div></div>
 </div>
-<fieldset><legend>Expected outcome</legend>
-<label><input type="radio" name="expected" value="Accepted" checked>Sign-in succeeds</label>
-<label><input type="radio" name="expected" value="Rejected">Sign-in is rejected</label>
+<fieldset id="scenario" hidden disabled><legend>Practice scenario</legend>
+<label><input type="radio" name="expected" value="Accepted" checked>Valid account</label>
+<label><input type="radio" name="expected" value="Rejected">Incorrect password</label>
 </fieldset>
 <button id="run" type="submit" disabled><svg><use href="#play"/></svg><span>Run login test</span></button>
 <p id="hint" class="hint">Start the app with python app.py to use this dashboard.</p>
@@ -70,7 +69,7 @@
 </div>
 <div id="summary" hidden></div>
 <div class="steps"><h3>Test steps</h3>
-<ol><li>Open login page</li><li>Find form controls</li><li>Submit form</li><li>Verify outcome</li></ol>
+<ol id="steps"></ol>
 </div>
 </section>
 </div>
@@ -81,8 +80,8 @@
 </main>
 <dialog><button id="close" aria-label="Close">×</button>
 <h2>How it works</h2>
-<p>Select a website and one or more installed browsers. Each browser opens a fresh session and submits once. Only the built-in form accepts editable test data.</p>
-<p>The two public training sites use their published examples. Choose rejection for a deliberately wrong password. Use the sites for occasional practice only.</p>
+<p>Select a website and one or more installed browsers. Each browser opens a fresh session and submits once. On the built-in form, LoginCheck expects tester with practice123 to sign in and any other pair to be rejected.</p>
+<p>The two public training sites use their published examples. Choose Valid account or Incorrect password. Use the sites for occasional practice only.</p>
 <p>Passed means the observed outcome matched your choice. Failed means the opposite appeared. A timeout or missing browser is inconclusive.</p>
 <p>Open the combined report to compare browsers. Screenshots may include page text. Review them before sharing.</p>
 </dialog>

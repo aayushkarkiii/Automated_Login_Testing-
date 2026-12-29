@@ -10,9 +10,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from time import monotonic
 
 from logincheck.browsers import BROWSERS, REPORTS, ROOT
-from logincheck.exports import FILES
 from logincheck.reports import login_entry, overall, save_report
-from logincheck.runner import run
+from logincheck.runner import STEPS, run
 from logincheck.sites import SITES, configuration
 
 WEB = ROOT / "web"
@@ -22,11 +21,10 @@ def parse_run(req, practice_url):
     """Validate a single scenario before opening any browser."""
     if not isinstance(req, dict) or req.get("profile") not in tuple(SITES):
         raise ValueError
-    if req.get("expected") not in ("Accepted", "Rejected"):
-        raise ValueError
-    if req["profile"] == "practice" and not all(
-        isinstance(req.get(key), str) for key in ("username", "password")
-    ):
+    if req["profile"] == "practice":
+        if not all(isinstance(req.get(key), str) for key in ("username", "password")):
+            raise ValueError
+    elif req.get("expected") not in ("Accepted", "Rejected"):
         raise ValueError
     selected = req.get("browsers")
     if not isinstance(selected, list) or not 1 <= len(selected) <= len(BROWSERS):
@@ -73,16 +71,11 @@ class Handler(BaseHTTPRequestHandler):
             item = self.path[len(self.server.prefix):]
             if item == "catalog":
                 self.headers_for("application/json")
-                self.wfile.write(json.dumps(dict(sites=SITES, browsers=BROWSERS)).encode())
+                self.wfile.write(json.dumps(dict(sites=SITES, browsers=BROWSERS, steps=STEPS)).encode())
                 return
             if item in self.server.reports:
                 path = self.server.reports[item]
-                mime = {
-                    ".png": "image/png",
-                    ".html": "text/html",
-                    ".pdf": "application/pdf",
-                    ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                }[path.suffix]
+                mime = {".png": "image/png", ".html": "text/html"}[path.suffix]
             elif item in ("", "style.css", "ui.js"):
                 path = WEB / (item or "index.html")
                 mime = {"": "text/html", "style.css": "text/css", "ui.js": "text/javascript"}[item]
@@ -135,7 +128,7 @@ class Handler(BaseHTTPRequestHandler):
             elapsed = monotonic() - start
             try:
                 path = save_report(entries, started, elapsed, REPORTS)
-                self.server.reports.update({n: REPORTS / n for n in FILES})
+                self.server.reports[path.name] = path
                 link = path.name
             except OSError:
                 link = None

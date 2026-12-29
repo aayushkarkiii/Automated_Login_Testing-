@@ -35,6 +35,7 @@ class Result:
     browser: str
     version: str = ""
     screenshot: str = ""
+    observed: str = "Unknown"
 
 
 def origin(url):
@@ -52,7 +53,7 @@ def origin(url):
             port = None
         name = f"[{host}]" if ":" in host else host.encode("idna").decode()
         return f"{parts.scheme}://{name}" + (f":{port}" if port else "")
-    except (UnicodeError, ValueError):
+    except ValueError:
         raise SetupError("Use a valid HTTPS login URL or HTTP on localhost. Omit embedded credentials.") from None
 
 
@@ -100,11 +101,12 @@ def outcome(driver, cfg):
 
 def run(cfg, progress=lambda step: None, timeout=12, *, browser=None, evidence_folder=None):
     started = monotonic()
-    when = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+    when = datetime.now(timezone.utc).strftime("%H:%M:%S UTC")
     expected = cfg["expected"]
     browser = browser or suite_browser.get()
     version = screenshot = ""
     step = 0
+    observed = "Unknown"
     status = "Inconclusive"
     driver = None
     with ExitStack() as stack:
@@ -167,4 +169,4 @@ def run(cfg, progress=lambda step: None, timeout=12, *, browser=None, evidence_f
                 if origin(driver.current_url) == site:
                     screenshot = save_png(snapshot(driver), evidence_folder)
     return Result(status, cfg["name"], expected, message, step,
-                  round(monotonic() - started, 2), when, BROWSERS[browser], version, screenshot)
+                  round(monotonic() - started, 2), when, BROWSERS[browser], version, screenshot, observed)

@@ -3,6 +3,7 @@ from contextlib import contextmanager, suppress
 from contextvars import ContextVar
 from os import environ
 from pathlib import Path
+from shutil import which
 from uuid import uuid4
 
 from selenium import webdriver
@@ -35,6 +36,11 @@ def launch(name):
     else:
         raise ValueError(f"Unknown browser: {name}")
     binary = environ.get(f"{name.upper()}_BINARY")
+    # Snap geckodriver needs the executable inside the Snap, not the system launcher.
+    if not binary and name == "firefox" and which("geckodriver") == "/snap/bin/geckodriver":
+        snap = Path("/snap/firefox/current/usr/lib/firefox/firefox")
+        if snap.is_file():
+            binary = str(snap)
     if binary:
         options.binary_location = binary
     return factory(options=options)

@@ -15,8 +15,7 @@ header{background:white;border-bottom:1px solid var(--line)}
 .local{padding-right:24px;border-right:1px solid var(--line)}
 i{width:7px;height:7px;border-radius:50%;background:#14a67d;box-shadow:0 0 0 4px #e3f7ef}
 #guide:hover,a:hover{color:var(--blue);text-decoration:underline}
-h1{font-size:34px;letter-spacing:-1.25px;margin:32px 0 1px;line-height:1.3}
-.sub{margin:4px 0 24px;font-size:16px;color:var(--grey)}
+h1{font-size:34px;letter-spacing:-1.25px;margin:32px 0 24px;line-height:1.3}
 .grid{display:grid;grid-template-columns:1.25fr 1fr;gap:24px;align-items:start}
 .card{background:white;border:1px solid var(--line);border-radius:18px;box-shadow:0 3px 6px #20264f04,0 6px 20px #20264f03;min-width:0}
 form{padding:26px 28px 22px}
@@ -43,10 +42,12 @@ input:is([type=radio],[type=checkbox]){accent-color:var(--blue);width:17px;heigh
 #show:hover,#show.active{color:var(--blue)}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:20px 0 22px}
 .pair>div{min-width:0}
+fieldset[hidden]{display:none}
 fieldset{border:0;padding:0;margin:0;display:flex;gap:22px;flex-wrap:wrap}
 legend{padding:0;margin:0 0 10px}
 fieldset label{display:flex;align-items:center;gap:8px;font-weight:400;cursor:pointer;margin:0;color:#36425d}
 #run{background:var(--blue);color:white;font-weight:600;border-radius:10px;width:100%;height:49px;margin:27px 0 0;box-shadow:0 3px 6px #3648df25;transition:background .2s}
+#scenario[hidden]+#run{margin-top:0}
 #run:hover{background:#3042c8}
 #run:disabled{cursor:wait;opacity:.7}
 .hint{margin:10px 0 0;color:var(--grey);font-size:13px}
@@ -88,5 +89,5 @@ dialog{border:none;color:var(--ink);border-radius:16px;width:min(490px,92vw);pad
 dialog::backdrop{background:#101b3a88}
 #close{float:right;font-size:24px}
 @media(max-width:900px){.wrap{padding:0 16px}.grid{grid-template-columns:1fr}.wrap{max-width:650px}.local{display:none}.top{height:62px}h1{margin-top:24px;font-size:29px}}
-@media(max-width:540px){form,.history,.steps{padding:19px 16px}.pair{grid-template-columns:1fr}.brand{font-size:19px}fieldset{gap:12px}fieldset label{font-size:13px}.top{gap:4px}#guide{font-size:13px}.row{gap:10px}.sub{font-size:14px}}
+@media(max-width:540px){form,.history,.steps{padding:19px 16px}.pair{grid-template-columns:1fr}.brand{font-size:19px}fieldset{gap:12px}fieldset label{font-size:13px}.top{gap:4px}#guide{font-size:13px}.row{gap:10px}}
 @media(min-width:901px){.monitor{position:sticky;top:20px}.steps{padding:29px 28px 30px}li+li{margin-top:20px}li+li:after{height:20px;top:-20px}.art{margin:8px auto 10px}}

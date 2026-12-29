@@ -1,7 +1,7 @@
 """Curated practice pages. Public examples are fixed on the server."""
 SITES = {
     "practice": dict(name="Built-in practice form", url="/practice",
-                     username="tester", password="practice123", rejected="incorrect",
+                     username="tester", password="practice123",
                      userField="input[name=username]", passwordField="input[type=password]",
                      button="button[type=submit]", success="#logout", error="[role=alert]"),
     "training": dict(name="Practice Test Automation",
@@ -21,9 +21,12 @@ SITES = {
 def configuration(request, practice_url):
     key = request["profile"]
     cfg = SITES[key].copy()
-    cfg["expected"] = request["expected"]
     if key == "practice":
+        matches = all(request[field] == cfg[field] for field in ("username", "password"))
+        cfg["expected"] = "Accepted" if matches else "Rejected"
         cfg.update(url=practice_url, username=request["username"], password=request["password"])
-    elif cfg["expected"] == "Rejected":
-        cfg["password"] = cfg["rejected"]
+    else:
+        cfg["expected"] = request["expected"]
+        if cfg["expected"] == "Rejected":
+            cfg["password"] = cfg["rejected"]
     return cfg

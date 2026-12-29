@@ -1,19 +1,18 @@
 # LoginCheck test plan
 
-**Objective** — Verify that the same sign-in scenario yields a reliable verdict in each selected browser, with enough evidence to investigate differences.
-
-**Owner** — The QA engineer executing the run records the build, environment and evidence. A developer reviews reproducible defects. QA repeats the affected case after a fix.
+Use the built-in form to compare one sign-in scenario across Chrome and Firefox. Record the browser versions and any differences you can reproduce.
 
 ## Scope and risks
 
-| Priority | Risk | Verification |
+| Priority | Check | Expected result |
 |---|---|---|
-| P0 | A rejected sign-in is reported as accepted or a timeout counts as success | TC-01–04, TC-19–21 |
-| P0 | A browser failure hides another result or produces a false pass | CB-01–03 |
-| P0 | A public exercise receives a user's own test values | CB-04 and the server-side override check |
-| P1 | A case, whitespace, Unicode or long input changes behavior | TC-05–16 |
-| P1 | A failure has no usable evidence or the report contains credentials | TC-17, CB-05–06 |
-| P2 | The dashboard is difficult to use at a narrow width | CB-07 |
+| P0 | Test both valid and invalid sign-ins with matching and opposite expectations. | A match passes. An opposite outcome fails. |
+| P0 | Run the missing, conflicting and preexisting outcome tests. | Each returns Inconclusive. |
+| P0 | Simulate one unavailable browser in the dashboard tests. | The report shows both browser results and an Inconclusive verdict if the other passes. |
+| P0 | Select each public exercise and test request overrides without submitting to the site. | The fields stay read-only and the server uses the published examples. |
+| P1 | Run TC-05 through TC-16 in `tests/test_check.py`. | The practice form rejects nonmatching inputs. Empty fields block submission. |
+| P1 | Inspect a failed comparison and its screenshots. | The report omits credentials and the screenshots hide input fields. |
+| P2 | Manually resize the dashboard to a phone width. | You can reach the controls and read results without scrolling sideways. |
 
 The suite checks the visible result of a single sign-in. Server-side session security, production accounts, MFA, SSO, performance and mobile browser certification are outside this plan.
 
@@ -26,14 +25,14 @@ The suite checks the visible result of a single sign-in. Server-side session sec
 
 ## Execution
 
-1. **Smoke** — Run TC-01 and TC-02 on the built-in form. Compare each browser's visible outcome with the expected result.
+1. **Smoke** — Select both browsers and the built-in form. Run with the supplied credentials, then change the password to `wrong` and run again. Check that the expected and observed outcomes both read Accepted on the first run and Rejected on the second. Both runs should pass.
 2. **Regression** — Run `python run_tests.py --browsers chrome firefox`. Review each row and expand grouped edge cases. Configuration checks repeat per browser. They do not establish browser compatibility on their own.
-3. **Failure evidence** — Execute TC-03 and CB-05. Open the report and each PNG. Check the browser, outcome and visibility of the error. Confirm input values are hidden.
-4. **Investigation** — Repeat a difference once on the local form in the affected browser and a passing browser. Record exact steps, environment, observed behavior and sanitized files in the Manual run sheet of [Test Cases](../logincheck/templates/Test_Cases.xlsx). Distinguish an application defect from a driver issue or a changed exercise.
+3. **Failure evidence** — The automated case `test_unexpected_rejection_saves_png` sets an explicit expectation of acceptance with a wrong password. It checks that LoginCheck reports a failure and links a temporary PNG. The case passes when those checks succeed. Review any screenshots from actual suite failures for visible input values before sharing.
+4. **Investigation** — Repeat a difference once on the local form in the affected browser and a passing browser. Record exact steps, environment, observed behavior and sanitized files. Distinguish an application defect from a driver issue or a changed exercise.
 5. **Retest** — Repeat the failing case on the fixed build, rerun related cases in the other browsers and link the new report to the original defect.
 
 ## Exit criteria
 
 All required browsers must complete the P0 checks without an unexplained discrepancy. Every failure must have evidence or a recorded capture limitation. No unresolved P0 defect may remain. Record failed, blocked or skipped cases separately and explain any accepted lower-priority risk. A missing browser or an inconclusive result leaves coverage incomplete.
 
-Attach the six generated reports and referenced screenshots to the run record after reviewing them. Keep historical results separate from the current run.
+Attach `Automation_Report.html` and referenced screenshots to the run record after reviewing them. Keep historical results separate from the current run.

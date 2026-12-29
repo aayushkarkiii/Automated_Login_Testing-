@@ -1,6 +1,6 @@
 # Running LoginCheck
 
-[Overview](../README.md) · [Test plan](test-plan.md) · [Case catalog](../logincheck/templates/Test_Cases.xlsx)
+[Overview](../README.md) · [Test plan](test-plan.md)
 
 ## Setup
 
@@ -17,9 +17,11 @@ Open the private address printed in the terminal if the dashboard does not open 
 
 ![Website selection and browser controls](screenshots/setup.png)
 
-The site link opens the exercise for manual inspection. Selecting a site alone does not submit a login. Choose the expected outcome before editing local input values. Changing the outcome resets the password. For public exercises, both input fields are read-only and the server supplies the example data. Never enter personal credentials.
+On the built-in form, LoginCheck expects a successful sign-in only when both fields match `tester` and `practice123` exactly. A different letter case or an extra space changes the expectation to **Rejected**. Empty fields block submission. Use synthetic data only.
 
-Each selected browser runs sequentially. The status panel shows the active browser and step. **Browser results** lists each completed check. Open **View comparison report** to compare browser versions, observed outcomes, elapsed time and screenshots. The latest report is available from the status panel. Use the links in the HTML report to download the Excel workbooks and PDF. The latest run replaces the six files under `reports/`. Copy the folder before editing or running again.
+For a public exercise, choose **Valid account** or **Incorrect password**. The server supplies the example credentials and both fields stay read-only. You can open the site link to inspect the exercise without submitting a login.
+
+LoginCheck runs one browser at a time. **Browser results** shows the expected and observed outcomes for each run. Select **View comparison report** to review browser versions, outcomes, timings and available screenshots. **Unknown** means the browser did not show a reliable outcome. Copy the report and any screenshots before another run replaces `reports/Automation_Report.html`.
 
 | Result | Interpretation |
 |---|---|
@@ -36,13 +38,13 @@ python run_tests.py --browsers chrome firefox --open
 python run_tests.py --browsers firefox
 ```
 
-Each browser repeats the same suite, including configuration checks that do not launch a browser. The suite starts its own local server. It checks public website selections without submitting anything to those websites. In the suite, a test that deliberately triggers a mismatch passes when LoginCheck correctly reports failure. Nested checks are part of their parent test.
+Each browser repeats the same suite, including configuration checks that do not launch a browser. The suite starts its own local server. It checks public website selections without submitting anything to those websites. In the suite, a test that deliberately triggers a mismatch passes when LoginCheck correctly reports failure. The report counts each parent test once. Expand a test to see its checks and open a screenshot beside the check that failed. A skipped check makes an otherwise passing test **Incomplete**. A failure takes priority over a skip.
 
 The command prints the HTML path and exits with a nonzero status for errors, failures or no tests. Use `python -m unittest discover -v` for terminal output only.
 
 ## Troubleshooting and evidence
 
-- **Browser cannot start** — Check the selected browser installation. On restricted networks, install a matching ChromeDriver or geckodriver on PATH. Nonstandard browser locations can be specified with `CHROME_BINARY` or `FIREFOX_BINARY`.
+- **Browser cannot start** — Check the selected browser installation. On restricted networks, install a matching ChromeDriver or geckodriver on PATH. Nonstandard browser locations can be specified with `CHROME_BINARY` or `FIREFOX_BINARY`. With Snap geckodriver, LoginCheck looks for the Firefox executable inside the Snap. Set `FIREFOX_BINARY` to override that choice.
 - **No screenshot** — A browser must reach the intended page. Startup errors, an origin change, a closed window or a write failure can leave no image. The original result still stands.
 - **Public page changes** — Check the published exercise manually. Update its selectors in `logincheck/sites.py` only after confirming the page changed. Keep automated reruns on the built-in form.
 - **Evidence handling** — Reports omit entered credentials. The runner hides input controls before capture, but screenshots may still show messages or other page text. Review and redact evidence before sharing. Keep the reports and their relative `screenshots/` directory together. Delete local evidence when no longer required.

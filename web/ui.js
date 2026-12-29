@@ -1,7 +1,7 @@
 "use strict";
 const $ = id => document.getElementById(id);
 const form = $("config");
-const steps = document.querySelectorAll("li");
+const steps = [];
 const screenPanel = document.querySelector(".screen");
 let sites;
 const rejecting = () => form.elements.expected.value === "Rejected";
@@ -23,9 +23,13 @@ function configure(changedSite) {
   $("site").href = item.url;
   $("site").textContent = $("site").href;
   $("username").readOnly = $("password").readOnly = !local;
-  if (changedSite) $("username").value = item.username;
-  $("password").value = rejecting() ? item.rejected : item.password;
-  $("hint").textContent = local ? "Use synthetic data. This form runs on your device." :
+  $("scenario").hidden = $("scenario").disabled = local;
+  if (changedSite) {
+    form.elements.expected.value = "Accepted";
+    $("username").value = item.username;
+  }
+  $("password").value = !local && rejecting() ? item.rejected : item.password;
+  $("hint").textContent = local ? "Use test data only. LoginCheck predicts the outcome from both fields." :
     "Uses the site's public practice account. One submission per browser.";
 }
 function checkBrowsers() {
@@ -61,7 +65,7 @@ function record(result) {
   }
   add("b", result.status).className = result.status;
   add("strong", result.browser + " " + result.version + " · " + result.site);
-  add("small", (result.expected === "Accepted" ? "Expected sign-in" : "Expected rejection") + " · " + result.seconds + " s · " + result.when.slice(11));
+  add("small", "Expected " + result.expected + " · Observed " + result.observed + " · " + result.seconds + " s · " + result.when);
   add("small",result.message);
   if (result.screenshot) row.append(linkTo(result.screenshot,"Screenshot"));
   $("rows").prepend(row);
@@ -78,11 +82,13 @@ form.onsubmit = async event => {
   event.preventDefault();
   if (busy) return;
   const fields = new FormData(form);
-  const req = {profile: fields.get("profile"), expected: fields.get("expected"),
+  const req = {profile: fields.get("profile"),
                browsers: fields.getAll("browsers")};
   if (req.profile === "practice") {
     req.username = fields.get("username");
     req.password = fields.get("password");
+  } else {
+    req.expected = fields.get("expected");
   }
   $("summary").hidden = true;
   const results = [];
@@ -149,6 +155,12 @@ async function setup() {
   const response = await fetch("catalog");
   const catalog = await response.json();
   sites = catalog.sites;
+  for (const label of catalog.steps) {
+    const item = document.createElement("li");
+    item.textContent = label;
+    steps.push(item);
+    $("steps").append(item);
+  }
   for (const [key,item] of Object.entries(sites)) {
     $("profile").add(new Option(item.name,key));
   }

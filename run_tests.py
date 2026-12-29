@@ -55,6 +55,8 @@ class ReportResult(unittest.TextTestResult):
     def addSkip(self, test, reason):
         super().addSkip(test, reason)
         if self.current and hasattr(test, "params"):
+            if self.current.status == "Passed":
+                self.current.status = "Incomplete"
             self.case(test, "Skipped")
         else:
             self.record(test, "Skipped")

@@ -10,10 +10,10 @@ from unittest.mock import patch
 
 from selenium.webdriver.support.ui import Select, WebDriverWait
 
-from app import Dashboard
+from app import Dashboard, parse_run
 from logincheck.browsers import session
 from logincheck.reports import login_entry, save_report
-from logincheck.runner import Result, SetupError, origin, run
+from logincheck.runner import STEPS, Result, SetupError, origin, run
 from logincheck.sites import SITES, configuration
 
 
@@ -27,6 +27,18 @@ def dashboard(browser, url):
 
 
 class ConfigurationTests(unittest.TestCase):
+    def test_dashboard_predicts_practice_outcome_from_both_fields(self):
+        for user, password, expected in (
+            ("tester", "practice123", "Accepted"),
+            ("tester", "wrong", "Rejected"),
+            ("Tester", "practice123", "Rejected"),
+            ("tester ", "practice123", "Rejected"),
+        ):
+            with self.subTest(case=expected):
+                request = dict(profile="practice", browsers=["chrome"], username=user, password=password)
+                _, cfg = parse_run(request, "http://localhost/practice")
+                self.assertEqual(cfg["expected"], expected)
+
     def test_url(self):
         self.assertEqual(origin("https://QA.example.com:443/login?x=4"), "https://qa.example.com")
         self.assertEqual(origin("http://[::1]:8000/test"), "http://[::1]:8000")
@@ -79,6 +91,10 @@ class BrowserTests(unittest.TestCase):
     def test_public_examples_without_submitting(self):
         with session() as browser:
             dashboard(browser, self.server.url)
+            scenario = browser.find_element("id", "scenario")
+            self.assertFalse(scenario.is_displayed())
+            labels = browser.find_elements("css selector", "#steps li")
+            self.assertEqual(tuple(item.text for item in labels), STEPS)
             picker = Select(browser.find_element("id", "profile"))
             self.assertEqual(len(picker.options), len(SITES))
             choices = browser.find_elements("css selector", "#browsers input")
@@ -86,6 +102,7 @@ class BrowserTests(unittest.TestCase):
                              ["chrome", "firefox"])
             for key in ("training", "internet"):
                 picker.select_by_value(key)
+                self.assertTrue(scenario.is_displayed())
                 for field in ("username", "password"):
                     control = browser.find_element("id", field)
                     self.assertTrue(control.get_property("readOnly"))
@@ -96,6 +113,8 @@ class BrowserTests(unittest.TestCase):
             self.assertEqual(browser.find_element("id", "password").get_property("value"),
                              SITES["internet"]["rejected"])
             picker.select_by_value("practice")
+            self.assertFalse(scenario.is_displayed())
+            self.assertEqual(browser.find_element("id", "password").get_property("value"), "practice123")
             self.assertFalse(browser.find_element("id", "password").get_property("readOnly"))
 
     def test_public_site_ignores_request_overrides(self):
@@ -111,11 +130,12 @@ class BrowserTests(unittest.TestCase):
                                result.seconds, Path(directory))
             report = path.read_text(encoding="utf8")
             self.assertIn("Passed", report)
+            self.assertIn("Expected Accepted · Observed Accepted", report)
             for value in ("tester", "practice123", "private=omitted"):
                 self.assertNotIn(value, report)
 
     def test_practice_ignores_custom_fields_and_detects_rejection(self):
-        request = example(profile="practice", expected="Rejected", userField="#missing",
+        request = example(profile="practice", expected="Accepted", userField="#missing",
                           password="wrong")
         result = run(configuration(request, self.practice))
         self.assertEqual(result.status, "Passed", result)
@@ -182,12 +202,15 @@ class BrowserTests(unittest.TestCase):
             self.assertTrue((folder / result.screenshot).read_bytes().startswith(b"\x89PNG"))
             path = save_report([login_entry(result)], datetime.now(timezone.utc),
                                result.seconds, folder)
-            self.assertIn(result.screenshot, path.read_text(encoding="utf8"))
+            report = path.read_text(encoding="utf8")
+            self.assertIn(result.screenshot, report)
+            self.assertIn("Expected Accepted · Observed Rejected", report)
 
     def test_missing_outcome(self):
         result = run(example(url=self.practice, success="#never"), timeout=1)
         self.assertEqual(result.status, "Inconclusive", result)
         self.assertEqual(result.step, 3)
+        self.assertEqual(result.observed, "Unknown")
 
     def test_preexisting_outcome(self):
         result = run(example(url=self.practice, success="body"))
@@ -195,7 +218,7 @@ class BrowserTests(unittest.TestCase):
         self.assertEqual(result.step, 1)
 
     def submit(self, **fields):
-        data = dict(profile="practice", expected="Accepted", username="tester",
+        data = dict(profile="practice", username="tester",
                     password="practice123", browsers=["chrome", "firefox"])
         data.update(fields)
         request = urllib.request.Request(self.server.url + "run", json.dumps(data).encode(),

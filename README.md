@@ -1,12 +1,12 @@
 # LoginCheck
 
-Compare one sign-in scenario across Chrome and Firefox. Each selected browser runs once in a fresh headless session. LoginCheck saves four Excel workbooks, an HTML report, a PDF summary and available failure screenshots.
+Compare one sign-in scenario across Chrome and Firefox. Each selected browser runs once in a fresh headless session. LoginCheck saves an HTML report and available failure screenshots.
 
 [![LoginCheck comparison results](docs/screenshots/results.png)](docs/screenshots/results.png)
 
 ## Run a check
 
-Install Python 3.10+ and the browsers you want to use. From the extracted project folder, run
+Install Python 3.10+ and the browsers you want to use. From the project folder, [create and activate a virtual environment](docs/usage.md#setup), then run
 
 ```sh
 python -m pip install -r requirements.txt
@@ -14,10 +14,10 @@ python app.py
 ```
 
 1. Choose a practice website and one or more browsers.
-2. Choose **Sign-in succeeds** or **Sign-in is rejected**. The form fills in matching test data.
+2. On the built-in form, enter test credentials. On a public site, choose **Valid account** or **Incorrect password**.
 3. Click **Run login test**, then **View comparison report**.
 
-To see the failure workflow, select **Built-in practice form**, keep **Sign-in succeeds** and change the password to `wrong`. The form should reject the login. The dashboard should show **Failed** and offer a screenshot for each available browser.
+Try the built-in form with `tester` and `practice123`, then change the password to `wrong` and run again. Both tests should **pass**. The first should show **Accepted** and the second **Rejected** under both expected and observed outcomes.
 
 ## Practice websites
 
@@ -39,19 +39,12 @@ List only browsers you have installed. The default is Chrome. Omit `--open` to s
 
 ## Reports
 
-Both the dashboard and the suite refresh the same files in `reports/`. Close open workbooks before running. **Save a copy before making manual edits or running another test.** The HTML report links to the other five files.
+Both the dashboard and the suite refresh `reports/Automation_Report.html`. **Save a copy before running another test if you want to keep a previous run.**
 
 | Output | Contents |
 |---|---|
-| [Test_Cases.xlsx](logincheck/templates/Test_Cases.xlsx) | Execution results, the case catalog and a manual run sheet |
-| [Bug_Reports.xlsx](logincheck/templates/Bug_Reports.xlsx) | Findings to review, retired defects, reproduction steps and a defect log |
-| [Edge_Cases.xlsx](logincheck/templates/Edge_Cases.xlsx) | Automated input checks and the boundary checklist |
-| [Cross_Browser_Report.xlsx](logincheck/templates/Cross_Browser_Report.xlsx) | Chrome and Firefox verdicts and timings side by side |
-| Automation_Report.html | Detailed results with links to evidence |
-| Test_Summary.pdf | One-page summary by browser |
-| screenshots/ | Masked PNG captures when available |
-
-The links above open the source templates. Run the suite to populate them. Only the suite runs the edge case groups. A single dashboard run leaves those checks unexecuted. Investigate findings before recording a confirmed defect.
+| `reports/Automation_Report.html` | Detailed results with links to evidence |
+| `reports/screenshots/` | Created when LoginCheck saves a masked screenshot |
 
 See the [test plan](docs/test-plan.md) for scope, risks and release criteria.
 
@@ -64,9 +57,7 @@ logincheck/
   browsers.py           Browser setup and masked screenshots
   sites.py              Website list, selectors and practice data
   runner.py             Login actions and outcome checks
-  reports.py            Report generation and HTML output
-  exports.py            Workbook data and PDF summary
-  templates/            Excel layouts and QA records
+  reports.py            HTML report generation
 web/                    Dashboard and built-in practice form
 tests/                  Automated regression tests
 docs/                   QA plan, setup guide and dashboard images
