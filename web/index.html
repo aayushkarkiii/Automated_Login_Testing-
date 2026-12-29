@@ -26,18 +26,15 @@
 <button id="guide"><svg><use href="#help"/></svg>How it works</button>
 </div></header>
 <main class="wrap">
-<h1>Login test</h1>
-<p class="sub">Check a sign-in flow against the outcome you expect.</p>
+<h1>Cross-browser login test</h1>
+<p class="sub">Run the same sign-in check in each selected browser.</p>
 <div class="grid">
 <form id="config" class="card" autocomplete="off">
 <h2><svg><use href="#settings"/></svg>Test setup</h2>
-<div class="tabs">
-<label><input type="radio" name="profile" value="practice" checked>Local practice</label>
-<label><input type="radio" name="profile" value="demo">Online demo</label>
-<label><input type="radio" name="profile" value="custom">Custom site</label>
-</div>
-<label for="url">Login URL</label>
-<div class="field"><svg><use href="#globe"/></svg><input id="url" name="url" type="url" placeholder="https://staging.example.com/login" required readonly></div>
+<label for="profile">Practice website</label>
+<select id="profile" name="profile" required></select>
+<a id="site" target="_blank" rel="noopener noreferrer"></a>
+<fieldset id="browsers"><legend>Browsers</legend></fieldset>
 <div class="pair">
 <div><label for="username">Test username</label>
 <div class="field"><svg><use href="#user"/></svg><input id="username" name="username" spellcheck="false" placeholder="Username or email" required></div></div>
@@ -48,19 +45,6 @@
 <label><input type="radio" name="expected" value="Accepted" checked>Sign-in succeeds</label>
 <label><input type="radio" name="expected" value="Rejected">Sign-in is rejected</label>
 </fieldset>
-<div id="custom" hidden>
-<label for="success">Signed-in element <span id="opt"> (optional)</span></label>
-<input id="success" name="success" placeholder="Automatic · looks for a sign-out control" spellcheck="false">
-<label for="error">Login error element <span id="optional">(optional)</span></label>
-<input id="error" name="error" placeholder="e.g. [role=alert]" spellcheck="false">
-<p class="hint">Use CSS selectors for elements that only appear after submission.</p>
-<details><summary>Form controls</summary>
-<p class="hint">Leave blank for automatic detection or enter unique CSS selectors.</p>
-<label for="userField">Username field</label><input id="userField" name="userField" placeholder="Automatic">
-<label for="passwordField">Password field</label><input id="passwordField" name="passwordField" placeholder="Automatic">
-<label for="button">Submit button</label><input id="button" name="button" placeholder="Automatic"></details>
-<label class="consent"><input id="authorized" type="checkbox">I have permission to test this site.</label>
-</div>
 <button id="run" type="submit" disabled><svg><use href="#play"/></svg><span>Run login test</span></button>
 <p id="hint" class="hint">Start the app with python app.py to use this dashboard.</p>
 </form>
@@ -85,22 +69,22 @@
 <h2 id="state">Ready to test</h2>
 <p id="message">Run a test to see the result here.</p>
 </div>
+<div id="summary" hidden></div>
 <div class="steps"><h3>Test steps</h3>
 <ol><li>Open login page</li><li>Find form controls</li><li>Submit form</li><li>Verify outcome</li></ol>
 </div>
 </section>
 </div>
 <section class="card history">
-<h2><svg><use href="#clock"/></svg>Recent runs <span id="count">0</span></h2>
+<h2><svg><use href="#clock"/></svg>Browser results <span id="count">0</span></h2>
 <div id="rows"><p id="empty">No tests yet. Results from this session will appear here.</p></div>
 </section>
 </main>
 <dialog><button id="close" aria-label="Close">×</button>
 <h2>How it works</h2>
-<p><b>Local practice</b> uses a simulated form on this computer. Switch the expected outcome to try a rejected sign-in. Both practice profiles fill in public test data.</p>
-<p><b>Online demo</b> runs the Practice Test Automation login exercise with its public student account. Choose the expected outcome to fill the matching example password.</p>
-<p><b>Custom site</b> is for a trusted site you have permission to test. Enter its final HTTPS login URL, and a dedicated test account. The test looks for common sign-out controls. You can specify a CSS selector for any element unique to the signed-in page. For example, a button with id="logout" has selector <code>#logout</code>.</p>
-<p>For a rejection test, supply inputs that should be rejected and the error selector. An unexpected outcome fails. Missing or ambiguous evidence gives an inconclusive result.</p>
-<p>Use a single-step form without MFA, SSO or CAPTCHA. Each test uses a clean Chrome session. The app sends the inputs to your local runner and the test site. It omits credentials and URL paths from reports.</p>
+<p>Select a website and one or more installed browsers. Each browser opens a fresh session and submits once. Only the built-in form accepts editable test data.</p>
+<p>The two public training sites use their published examples. Choose rejection for a deliberately wrong password. Use the sites for occasional practice only.</p>
+<p>Passed means the observed outcome matched your choice. Failed means the opposite appeared. A timeout or missing browser is inconclusive.</p>
+<p>Open the combined report to compare browsers. Screenshots may include page text. Review them before sharing.</p>
 </dialog>
 </body></html>

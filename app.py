@@ -4,9 +4,14 @@ import secrets
 import threading
 import webbrowser
 from dataclasses import asdict
+from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from time import monotonic
 
-from check import PRESETS, ROOT, run, save_report
+from logincheck.browsers import BROWSERS, REPORTS, ROOT
+from logincheck.runner import run
+from logincheck.sites import SITES
+from logincheck.reports import login_entry, overall, save_report
 
 WEB = ROOT / "web"
 
@@ -28,7 +33,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def headers_for(self, mime):
         self.send_response(200)
-        self.send_header("Content-Type", mime + "; charset=utf-8")
+        self.send_header("Content-Type", mime if mime == "image/png" else mime + "; charset=utf-8")
         self.send_header("Cache-Control", "no-store")
         self.send_header("Referrer-Policy", "no-referrer")
         self.send_header("X-Content-Type-Options", "nosniff")
@@ -46,8 +51,13 @@ class Handler(BaseHTTPRequestHandler):
             path, mime = WEB / "practice.html", "text/html"
         elif self.path.startswith(self.server.prefix):
             item = self.path[len(self.server.prefix):]
+            if item == "catalog":
+                self.headers_for("application/json")
+                self.wfile.write(json.dumps(dict(sites=SITES, browsers=BROWSERS)).encode())
+                return
             if item in self.server.reports:
-                path, mime = self.server.reports[item], "text/html"
+                path = self.server.reports[item]
+                mime = "image/png" if path.suffix == ".png" else "text/html"
             elif item in ("", "style.css", "ui.js"):
                 path = WEB / (item or "index.html")
                 mime = {"": "text/html", "style.css": "text/css", "ui.js": "text/javascript"}[item]
@@ -74,13 +84,16 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError
             self.connection.settimeout(10)
             req = json.loads(self.rfile.read(size))
-            if (not isinstance(req, dict) or
-                    req.get("profile") not in ("custom", *PRESETS) or
+            if not isinstance(req, dict):
+                raise ValueError
+            selected = req.get("browsers")
+            if (req.get("profile") not in tuple(SITES) or
                     req.get("expected") not in ("Accepted", "Rejected") or
-                    not all(isinstance(req.get(k), str) for k in
-                            ("url", "username", "password", "userField", "passwordField",
-                             "button", "success", "error")) or
-                    (req["profile"] == "custom" and req.get("authorized") is not True)):
+                    not isinstance(selected, list) or not 1 <= len(selected) <= len(BROWSERS) or
+                    any(name not in tuple(BROWSERS) for name in selected) or
+                    len(set(selected)) != len(selected) or
+                    (req["profile"] == "practice" and
+                     not all(isinstance(req.get(k), str) for k in ("username", "password")))):
                 raise ValueError
         except (ValueError, OSError, RecursionError):
             return self.send_error(400)
@@ -92,15 +105,28 @@ class Handler(BaseHTTPRequestHandler):
             def emit(**data):
                 self.wfile.write(json.dumps(data).encode() + b"\n")
 
-            result = run(req, self.server.origin + "/practice", lambda step: emit(step=step))
+            started = datetime.now(timezone.utc)
+            start = monotonic()
+            entries = []
+            for name in selected:
+                def progress(step):
+                    emit(browser=BROWSERS[name], step=step)
+
+                result = run(req, self.server.origin + "/practice", progress,
+                             browser=name, evidence_folder=REPORTS)
+                if result.screenshot:
+                    self.server.reports[result.screenshot] = REPORTS / result.screenshot
+                entries.append(login_entry(result))
+                emit(result=asdict(result))
             req.clear()
+            elapsed = monotonic() - start
             try:
-                path = save_report(result)
+                path = save_report(entries, started, elapsed, REPORTS)
                 self.server.reports[path.name] = path
                 link = path.name
             except OSError:
                 link = None
-            emit(result=asdict(result), report=link)
+            emit(status=overall(entries), report=link, seconds=elapsed)
         except (ConnectionError, TimeoutError):
             pass
         finally:

@@ -1,12 +1,10 @@
-"""Run one configured UI assertion in a fresh Chrome profile."""
+"""Run one configured UI assertion in a fresh browser profile."""
+from contextlib import ExitStack
 from dataclasses import dataclass
 from datetime import datetime, timezone
-from html import escape
-from pathlib import Path
 from time import monotonic
 from urllib.parse import urlsplit
 
-from selenium import webdriver
 from selenium.common.exceptions import (
     InvalidSelectorException, StaleElementReferenceException, TimeoutException,
     WebDriverException,
@@ -14,8 +12,9 @@ from selenium.common.exceptions import (
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 
-ROOT = Path(__file__).resolve().parent
-DEMO_URL = "https://practicetestautomation.com/practice-test-login/"
+from .browsers import BROWSERS, session, snapshot, save_png, suite_browser
+from .sites import configuration
+
 STEPS = ("Open login page", "Find form controls", "Submit form", "Verify outcome")
 DEFAULTS = {
     "userField": 'input[type=email],input[type=text],input:not([type])',
@@ -24,12 +23,6 @@ DEFAULTS = {
 }
 SIGNED_IN = ('#logout,#logout-button,[data-test="logout"],[data-testid="logout"],'
              'a[href="/logout"],a[href="/signout"],form[action="/logout"] button')
-PRESETS = {
-    "practice": dict(**DEFAULTS, success="#logout", error="[role=alert]"),
-    "demo": dict(url=DEMO_URL, userField="#username", passwordField="#password",
-                 button="#submit", success='a.wp-block-button__link[href$="/practice-test-login/"]',
-                 error="#error.show"),
-}
 
 
 class SetupError(Exception):
@@ -45,6 +38,9 @@ class Result:
     step: int
     seconds: float
     when: str
+    browser: str
+    version: str = ""
+    screenshot: str = ""
 
 
 def origin(url):
@@ -64,20 +60,6 @@ def origin(url):
         return f"{parts.scheme}://{name}" + (f":{port}" if port else "")
     except (UnicodeError, ValueError):
         raise SetupError("Use a valid HTTPS login URL or HTTP on localhost. Omit embedded credentials.") from None
-
-
-def chrome():
-    options = webdriver.ChromeOptions()
-    options.add_argument("--headless")
-    options.add_argument("--window-size=1280,900")
-    options.add_experimental_option("prefs", {
-        "credentials_enable_service": False,
-        "profile.password_manager_enabled": False,
-        "profile.password_manager_leak_detection": False,
-    })
-    driver = webdriver.Chrome(options=options)
-    driver.set_page_load_timeout(25)
-    return driver
 
 
 def visible(driver, selector):
@@ -122,30 +104,34 @@ def outcome(driver, cfg):
     return "Accepted" if success else "Rejected" if error else False
 
 
-def run(request, practice_url, progress=lambda step: None, timeout=12):
+def run(request, practice_url, progress=lambda step: None, timeout=12, *, browser=None,
+        evidence_folder=None):
+    cfg = configuration(request, practice_url)
+    return run_config(cfg, progress, timeout, browser=browser, evidence_folder=evidence_folder)
+
+
+def run_config(cfg, progress=lambda step: None, timeout=12, *, browser=None, evidence_folder=None):
     started = monotonic()
     when = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
-    expected = request["expected"]
-    cfg = {**request, **PRESETS.get(request["profile"], {})}
-    if request["profile"] == "practice":
-        cfg["url"] = practice_url
-    if not cfg["success"]:
-        cfg["success"] = SIGNED_IN
+    expected = cfg["expected"]
+    browser = browser or suite_browser.get()
+    cfg = {**cfg, "success": cfg.get("success") or SIGNED_IN}
+    version = screenshot = ""
+    stack = ExitStack()
     site = "Unconfigured"
     driver = None
     step = 0
     status = "Inconclusive"
     try:
         progress(step)
-        if request["profile"] == "custom" and not request.get("authorized"):
-            raise SetupError("Confirm permission to test this site.")
         site = origin(cfg["url"])
-        if expected == "Rejected" and not cfg["error"]:
+        if expected == "Rejected" and not cfg["error"].strip():
             raise SetupError("Provide an error selector for a rejection test.")
         if any(not cfg[key] or any(ord(c) < 32 or 0xe000 <= ord(c) <= 0xf8ff
                                    for c in cfg[key]) for key in ("username", "password")):
             raise SetupError("Use nonempty test credentials without control or keyboard characters.")
-        driver = chrome()
+        driver = stack.enter_context(session(browser))
+        version = driver.capabilities.get("browserVersion", "")
         wait = WebDriverWait(driver, timeout, poll_frequency=.2,
                              ignored_exceptions=(StaleElementReferenceException,))
         driver.get(cfg["url"])
@@ -188,32 +174,16 @@ def run(request, practice_url, progress=lambda step: None, timeout=12):
                    "Submission timed out. Check the site before retrying.",
                    "No configured outcome appeared. Check result selectors and any extra sign-in steps.")[step]
     except WebDriverException:
-        message = ("Chrome could not open the login page. Check the URL, Chrome installation and connection."
+        message = ("Could not open the page. Check the selected browser, driver and network."
                    if step == 0 else "Browser interaction failed. Check the form, overlays and selectors.")
     finally:
-        if driver:
-            try:
-                driver.quit()
-            except WebDriverException:
-                pass
-    if request["profile"] == "practice":
-        site = "Local practice"
-    return Result(status, site, expected, message, step, round(monotonic() - started, 2), when)
-
-
-def save_report(result, folder=ROOT / "reports"):
-    folder.mkdir(exist_ok=True)
-    path = folder / datetime.now().strftime("login-%Y%m%d-%H%M%S-%f.html")
-    rows = ""
-    for i, name in enumerate(STEPS):
-        state = ("Done" if i < result.step else "Skipped" if i > result.step else result.status)
-        rows += f"<tr><td>{name}</td><td>{state}</td></tr>"
-    path.write_text(f"""<!doctype html><meta charset=utf-8>
-<meta name=viewport content="width=device-width"><title>LoginCheck • {result.status}</title>
-<style>body{{max-width:640px;margin:8vh auto;padding:24px;font:17px/1.6 system-ui;color:#192944}}
-b{{color:#3856db}}table{{width:100%;border-collapse:collapse}}td{{padding:12px 0;border-bottom:1px solid #dae0ee}}
-td+td{{text-align:right}}small{{color:#526582}}h1{{margin-bottom:0}}</style>
-<b>LoginCheck</b> &nbsp; / &nbsp; {result.when}
-<h1>{result.status}</h1><small>{escape(result.site)} · Expected {escape(result.expected.lower())} login · {result.seconds}s</small>
-<p>{escape(result.message)}</p><table>{rows}</table>""", encoding="utf-8")
-    return path
+        try:
+            if driver and status != "Passed" and evidence_folder is not None:
+                if origin(driver.current_url) == site:
+                    screenshot = save_png(snapshot(driver), evidence_folder)
+        except (WebDriverException, SetupError):
+            pass
+        finally:
+            stack.close()
+    return Result(status, cfg.get("name", site), expected, message, step,
+                  round(monotonic() - started, 2), when, BROWSERS[browser], version, screenshot)

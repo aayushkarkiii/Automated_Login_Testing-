@@ -1,52 +1,64 @@
 # LoginCheck
 
-Test successful and rejected sign-ins with Python, Selenium and Chrome. Each run opens a fresh browser session and saves an HTML report without credentials.
+Compare one sign-in scenario across Chrome, Firefox and Microsoft Edge. Each selected browser runs once in a fresh headless session. LoginCheck saves one HTML report and links screenshots when it can capture a failure.
 
-| Local practice | Online demo results |
-| --- | --- |
-| [![LoginCheck setup with the local practice form ready to run](docs/screenshots/setup.png)](docs/screenshots/setup.png) | [![Two passing checks for a successful sign-in and an expected rejection](docs/screenshots/results.png)](docs/screenshots/results.png) |
+[![LoginCheck comparison results](docs/screenshots/results.png)](docs/screenshots/results.png)
 
-## Quick start
+## Run a check
 
-Install **Python 3.10+** and **Google Chrome**. If you already have the project, start in the folder containing `app.py` and skip the first two commands.
+Install Python 3.10+ and the browsers you want to use. From the extracted project folder, run
 
 ```sh
-git clone https://github.com/aayushkarkiii/Automated_Login_Testing-.git LoginCheck
-cd LoginCheck
 python -m pip install -r requirements.txt
 python app.py
 ```
 
-Choose **Local practice** → **Run login test** → **View report**. For a live example, select **Online demo** to try [Practice Test Automation](https://practicetestautomation.com/practice-test-login/). Use **Custom site** only with permission and a test account.
+1. Choose a practice website and one or more browsers.
+2. Choose **Sign-in succeeds** or **Sign-in is rejected**. The form fills in matching test data.
+3. Click **Run login test**, then **View comparison report**.
 
-## QA portfolio
+To see the failure workflow, select **Built-in practice form**, keep **Sign-in succeeds** and change the password to `wrong`. The form should reject the login. The dashboard should show **Failed** and offer a screenshot for each available browser.
 
-- [23 test cases](docs/test-cases.md) cover valid and rejected sign-ins, empty fields, whitespace, Unicode, long inputs and conflicting results.
-- [Two open bug reports](docs/bug-reports.md) include reproduction steps, observed behavior, workarounds and retest instructions.
-- [Automated tests](tests/test_check.py) run against the local practice site. The two open issues were verified separately.
+## Practice websites
 
-## Generate a test report
+| Website | Suitable for | Test data |
+|---|---|---|
+| Built-in practice form | Repeatable regression tests and edge cases | Editable synthetic inputs on this computer |
+| [Practice Test Automation](https://practicetestautomation.com/practice-test-login/) | A successful sign-in or a visible login error | Published example account |
+| [The Internet](https://the-internet.herokuapp.com/login) | Form submission, redirect and flash message | Published example account |
 
-With the dependencies installed, run this command from the project folder.
+The public exercises are free to access. Availability and page layouts can change. Use them occasionally and follow each site's terms. Automated regression runs stay local.
+
+## Run the automated suite
 
 ```sh
-python run_tests.py --open
+python run_tests.py --browsers chrome firefox edge --open
 ```
 
-The runner starts its own local dashboard, runs the automated tests and saves a new HTML file in `reports/`. Omit `--open` to save without opening your browser. Check the terminal for failure details. The manual bug reproductions are separate.
+List only browsers you have installed. The default is Chrome. Omit `--open` to save without opening the report. Selenium Manager may need internet access to obtain matching drivers. See the [setup and troubleshooting guide](docs/usage.md).
 
-## Project structure
+## QA documentation
+
+- [Test plan](docs/test-plan.md) covers scope, risks, browser coverage and release criteria.
+- [Test cases](docs/test-cases.md) include negative scenarios, edge cases and evidence checks.
+- [Execution template](docs/execution-template.md) records a manual comparison and any defect in one place.
+- [Bug history](docs/bug-reports.md) preserves the original reports for the retired selector controls.
+
+## Project layout
 
 ```text
-LoginCheck/
-├── run_tests.py      Automated suite and HTML report
-├── app.py            Local dashboard server
-├── check.py          Selenium checks and HTML reports
-├── requirements.txt  Python dependencies
-├── web/              Dashboard and practice form
-├── tests/            Automated tests
-├── docs/             QA cases, bug reports, usage guide and screenshots
-└── reports/          Generated locally after a run
+app.py                  Local dashboard server
+run_tests.py            Command-line suite runner
+logincheck/
+  browsers.py           Browser setup and masked screenshots
+  sites.py              Website list, selectors and practice data
+  runner.py             Login actions and outcome checks
+  reports.py            Shared HTML report template
+web/                    Dashboard and built-in practice form
+tests/                  Automated regression tests
+docs/                   QA plan, cases, template and dashboard images
+reports/                Local HTML reports, excluded from Git
+  screenshots/          Failure evidence, excluded from Git
 ```
 
-Run `python -m unittest discover -v` from the project root. See the [usage guide](docs/usage.md) for platform-specific setup and custom selectors.
+Keep each report beside its screenshots folder. Review the page content before sharing screenshots.

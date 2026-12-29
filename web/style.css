@@ -22,11 +22,13 @@ h1{font-size:34px;letter-spacing:-1.25px;margin:32px 0 1px;line-height:1.3}
 form{padding:26px 28px 22px}
 h2{font-size:19px;letter-spacing:-.5px;gap:10px;margin:0}
 h2 svg{color:var(--blue);width:21px!important;height:21px!important}
-.tabs{display:flex;background:#eff2f9;border:1px solid #edf0f7;border-radius:11px;padding:4px;margin:21px 0 23px}
-.tabs label{flex:1;text-align:center;padding:9px 2px;margin:0;color:#5c6780;cursor:pointer;font-size:14px}
-.tabs input{position:absolute;opacity:0;width:1px}
-.tabs label:has(:checked){color:#3048d8;background:white;box-shadow:0 2px 5px #1521521c;border-radius:8px}
-.tabs label:has(:focus-visible){outline:2px solid var(--blue)}
+#config h2{margin-bottom:20px}
+select{width:100%;font:inherit;background:white;color:inherit;padding:12px;border:1px solid #cfd6e4;border-radius:9px}
+#site{display:block;margin:7px 0 20px;font-size:13px;overflow-wrap:anywhere}
+#summary{padding:18px 24px 0;font-size:14px;font-weight:600}
+#browsers label{border:1px solid #dce2ef;border-radius:9px;padding:9px 12px}
+#browsers{gap:10px}
+#browsers label:has(:checked){color:#3048d8;background:#f0f3ff;border-color:#acb9ff}
 label,legend,summary{display:block;font-size:14px;font-weight:600;margin:0 0 7px}
 input:not([type=radio],[type=checkbox]){width:100%;min-width:0;height:45px;background:white;border:1px solid #cfd6e4;border-radius:9px;padding:0 12px;outline:none;box-shadow:0 1px 3px #20264f05}
 input::placeholder{color:#7c869c}
@@ -43,10 +45,7 @@ input:is([type=radio],[type=checkbox]){accent-color:var(--blue);width:17px;heigh
 .pair>div{min-width:0}
 fieldset{border:0;padding:0;margin:0;display:flex;gap:22px;flex-wrap:wrap}
 legend{padding:0;margin:0 0 10px}
-fieldset label,.consent{display:flex;align-items:center;gap:8px;font-weight:400;cursor:pointer;margin:0;color:#36425d}
-#custom label,details{margin-top:18px}
-#optional{color:var(--grey);font-weight:400}
-summary{display:list-item;color:var(--blue);cursor:pointer}
+fieldset label{display:flex;align-items:center;gap:8px;font-weight:400;cursor:pointer;margin:0;color:#36425d}
 #run{background:var(--blue);color:white;font-weight:600;border-radius:10px;width:100%;height:49px;margin:27px 0 0;box-shadow:0 3px 6px #3648df25;transition:background .2s}
 #run:hover{background:#3042c8}
 #run:disabled{cursor:wait;opacity:.7}
@@ -89,6 +88,5 @@ dialog{border:none;color:var(--ink);border-radius:16px;width:min(490px,92vw);pad
 dialog::backdrop{background:#101b3a88}
 #close{float:right;font-size:24px}
 @media(max-width:900px){.wrap{padding:0 16px}.grid{grid-template-columns:1fr}.wrap{max-width:650px}.local{display:none}.top{height:62px}h1{margin-top:24px;font-size:29px}}
-@media(max-width:540px){form,.history,.steps{padding:19px 16px}.tabs label{font-size:12px}.pair{grid-template-columns:1fr}.brand{font-size:19px}fieldset{gap:12px}fieldset label{font-size:13px}.top{gap:4px}#guide{font-size:13px}.row{gap:10px}.sub{font-size:14px}}
-#opt{color:var(--grey);font-weight:400}
+@media(max-width:540px){form,.history,.steps{padding:19px 16px}.pair{grid-template-columns:1fr}.brand{font-size:19px}fieldset{gap:12px}fieldset label{font-size:13px}.top{gap:4px}#guide{font-size:13px}.row{gap:10px}.sub{font-size:14px}}
 @media(min-width:901px){.monitor{position:sticky;top:20px}.steps{padding:29px 28px 30px}li+li{margin-top:20px}li+li:after{height:20px;top:-20px}.art{margin:8px auto 10px}}

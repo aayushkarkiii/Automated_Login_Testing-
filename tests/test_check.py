@@ -4,18 +4,34 @@ import threading
 import unittest
 import urllib.error
 import urllib.request
+from datetime import datetime, timezone
 from pathlib import Path
 from unittest.mock import patch
 
+from selenium.webdriver.support.ui import Select, WebDriverWait
+
 from app import Dashboard
-from check import PRESETS, SetupError, chrome, origin, run, save_report
+from logincheck.browsers import session
+from logincheck.sites import SITES, configuration
+from logincheck.runner import Result, SetupError, origin, run_config, run as run_site
+from logincheck.reports import save_report, login_entry
 
 
 def example(**fields):
-    return dict(dict(profile="custom", url="http://localhost/", username="tester",
+    return dict(dict(profile="fixture", url="http://localhost/", username="tester",
                      password="practice123", expected="Accepted", userField="",
-                     passwordField="", button="", success="", error="[role=alert]",
-                     authorized=True), **fields)
+                     passwordField="", button="", success="", error="[role=alert]"), **fields)
+
+
+def run(request, practice_url, timeout=12, **kwargs):
+    if request["profile"] == "fixture":
+        return run_config(request, timeout=timeout, **kwargs)
+    return run_site(request, practice_url, timeout=timeout, **kwargs)
+
+
+def dashboard(browser, url):
+    browser.get(url)
+    WebDriverWait(browser, 5).until(lambda d: d.find_element("id", "run").is_enabled())
 
 
 class ConfigurationTests(unittest.TestCase):
@@ -27,21 +43,22 @@ class ConfigurationTests(unittest.TestCase):
             with self.subTest(url=url), self.assertRaises(SetupError):
                 origin(url)
 
-    @patch("check.chrome")
-    def test_no_browser_for_missing_consent_or_error_selector(self, chrome):
-        for request in (example(authorized=False), example(error="", expected="Rejected")):
+    @patch("logincheck.runner.session")
+    def test_no_browser_for_blank_error_selector(self, browser_session):
+        for selector in ("", "   "):
+            request = example(error=selector, expected="Rejected")
             self.assertEqual(run(request, "").status, "Inconclusive")
-        chrome.assert_not_called()
+        browser_session.assert_not_called()
 
-    @patch("check.chrome")
-    def test_invalid_credentials_stop_before_browser_launch(self, chrome):
+    @patch("logincheck.runner.session")
+    def test_invalid_credentials_stop_before_browser_launch(self, browser_session):
         for field in ("username", "password"):
             for value in ("", "a\tb", "a\nb", "a\ue007b"):
                 with self.subTest(field=field, value=repr(value)):
                     result = run(example(**{field: value}), "")
                     self.assertEqual(result.status, "Inconclusive")
                     self.assertIn("nonempty test credentials", result.message)
-        chrome.assert_not_called()
+        browser_session.assert_not_called()
 
 
 class BrowserTests(unittest.TestCase):
@@ -67,28 +84,37 @@ class BrowserTests(unittest.TestCase):
                     self.assertEqual(response.headers.get_content_type(), mime)
                     self.assertIn(marker, response.read())
 
-    def test_online_demo_prefills_public_examples_without_submitting(self):
-        with chrome() as browser:
-            browser.get(self.server.url)
-
-            def value(field):
-                return browser.find_element("id", field).get_property("value")
-
-            browser.find_element("css selector", 'input[value="demo"]').click()
-            self.assertEqual(value("url"), PRESETS["demo"]["url"])
-            self.assertEqual(value("username"), "student")
-            self.assertEqual(value("password"), "Password123")
+    def test_public_examples_without_submitting(self):
+        with session() as browser:
+            dashboard(browser, self.server.url)
+            picker = Select(browser.find_element("id", "profile"))
+            self.assertEqual(len(picker.options), len(SITES))
+            for key in ("training", "internet"):
+                picker.select_by_value(key)
+                for field in ("username", "password"):
+                    control = browser.find_element("id", field)
+                    self.assertTrue(control.get_property("readOnly"))
+                    self.assertEqual(control.get_property("value"), SITES[key][field])
+                self.assertEqual(browser.find_element("id", "site").get_attribute("href"),
+                                 SITES[key]["url"])
             browser.find_element("css selector", 'input[value="Rejected"]').click()
-            self.assertEqual(value("password"), "incorrectPassword")
-            browser.find_element("css selector", 'input[value="custom"]').click()
-            for field in ("url", "username", "password"):
-                self.assertEqual(value(field), "")
+            self.assertEqual(browser.find_element("id", "password").get_property("value"),
+                             SITES["internet"]["rejected"])
+            picker.select_by_value("practice")
+            self.assertFalse(browser.find_element("id", "password").get_property("readOnly"))
 
-    def test_custom_sign_in_auto_and_report(self):
+    def test_public_site_ignores_request_overrides(self):
+        for key in ("training", "internet"):
+            cfg = configuration(example(profile=key, username="changed", password="changed"), "")
+            self.assertEqual(cfg, dict(SITES[key], expected="Accepted"))
+
+    def test_login_and_report(self):
         result = run(example(url=self.practice + "?private=omitted"), self.practice)
         self.assertEqual(result.status, "Passed", result)
         with tempfile.TemporaryDirectory() as directory:
-            report = save_report(result, Path(directory)).read_text(encoding="utf8")
+            path = save_report([login_entry(result)], datetime.now(timezone.utc),
+                               result.seconds, Path(directory))
+            report = path.read_text(encoding="utf8")
             self.assertIn("Passed", report)
             for value in ("tester", "practice123", "private=omitted"):
                 self.assertNotIn(value, report)
@@ -99,10 +125,10 @@ class BrowserTests(unittest.TestCase):
         self.assertEqual(result.status, "Passed", result)
 
     def test_empty_dashboard_fields_block_submission(self):
-        with chrome() as browser:
+        with session() as browser:
             for field in ("username", "password"):
                 with self.subTest(field=field):
-                    browser.get(self.server.url)
+                    dashboard(browser, self.server.url)
                     control = browser.find_element("id", field)
                     control.clear()
                     browser.find_element("id", "run").click()
@@ -151,9 +177,17 @@ class BrowserTests(unittest.TestCase):
         self.assertEqual(result.step, 3)
         self.assertIn("Both outcomes matched", result.message)
 
-    def test_unexpected_rejection(self):
-        result = run(example(url=self.practice, password="wrong"), self.practice)
-        self.assertEqual(result.status, "Failed", result)
+    def test_unexpected_rejection_saves_png(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            result = run(example(url=self.practice, password="wrong"), self.practice,
+                         evidence_folder=folder)
+            self.assertEqual(result.status, "Failed", result)
+            self.assertTrue(result.version)
+            self.assertTrue((folder / result.screenshot).read_bytes().startswith(b"\x89PNG"))
+            path = save_report([login_entry(result)], datetime.now(timezone.utc),
+                               result.seconds, folder)
+            self.assertIn(result.screenshot, path.read_text(encoding="utf8"))
 
     def test_missing_outcome(self):
         result = run(example(url=self.practice, success="#never"), self.practice, timeout=1)
@@ -164,6 +198,41 @@ class BrowserTests(unittest.TestCase):
         result = run(example(url=self.practice, success="body"), self.practice)
         self.assertEqual(result.status, "Inconclusive", result)
         self.assertEqual(result.step, 1)
+
+    def submit(self, **fields):
+        data = dict(profile="practice", expected="Accepted", username="tester",
+                    password="practice123", browsers=["chrome", "firefox"])
+        data.update(fields)
+        request = urllib.request.Request(self.server.url + "run", json.dumps(data).encode(),
+                                         {"Origin": self.server.origin,
+                                          "Content-Type": "application/json"})
+        with urllib.request.urlopen(request, timeout=5) as response:
+            return [json.loads(line) for line in response]
+
+    @patch("app.run")
+    def test_invalid_matrix_never_opens_browser(self, run_check):
+        for fields in (dict(profile="custom"), dict(profile="demo"), dict(browsers=[]),
+                       dict(browsers=["chrome", "chrome"]), dict(browsers=["unknown"])):
+            with self.subTest(case=str(fields)), self.assertRaises(urllib.error.HTTPError) as error:
+                self.submit(**fields)
+            self.assertEqual(error.exception.code, 400)
+        run_check.assert_not_called()
+
+    @patch("app.run")
+    def test_missing_browser_does_not_hide_other_results(self, run_check):
+        run_check.side_effect = [
+            Result("Inconclusive", "Practice", "Accepted", "Could not start", 0, 0, "", "Chrome"),
+            Result("Passed", "Practice", "Accepted", "Signed in", 3, 1, "", "Firefox"),
+        ]
+        with tempfile.TemporaryDirectory() as folder, patch("app.REPORTS", Path(folder)):
+            data = self.submit()
+            self.assertEqual([call.kwargs["browser"] for call in run_check.call_args_list],
+                             ["chrome", "firefox"])
+            self.assertEqual(data[-1]["status"], "Inconclusive")
+            with urllib.request.urlopen(self.server.url + data[-1]["report"], timeout=5) as res:
+                report = res.read().decode()
+            for text in ("Chrome", "Firefox", "Could not start", "Signed in"):
+                self.assertIn(text, report)
 
     def test_refuse_foreign_origin(self):
         request = urllib.request.Request(self.server.url + "run", json.dumps(example()).encode(),

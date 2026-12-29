@@ -3,7 +3,7 @@ const $ = id => document.getElementById(id);
 const form = $("config");
 const steps = document.querySelectorAll("li");
 const screenPanel = document.querySelector(".screen");
-const profile = () => form.elements.profile.value;
+let sites;
 const rejecting = () => form.elements.expected.value === "Rejected";
 const normalMark = $("mark").getAttribute("d");
 let busy = false;
@@ -16,31 +16,26 @@ function reveal(show) {
 }
 $("show").onclick = () => reveal($("password").type === "password");
 function configure(changedSite) {
-  const custom = profile() === "custom";
-  const local = profile() === "practice";
-  $("custom").hidden = !custom;
-  $("url").readOnly = !custom;
-  $("authorized").required = custom;
-  $("error").required = custom && rejecting();
-  $("optional").hidden = rejecting();
+  const key = $("profile").value;
+  const local = key === "practice";
+  const item = sites[key];
   reveal(false);
-  if (changedSite) {
-    $("authorized").checked = false;
-    $("url").value = custom ? "" : local ? location.origin + "/practice" : "https://practicetestautomation.com/practice-test-login/";
-    $("username").value = custom ? "" : local ? "tester" : "student";
-    $("password").value = "";
-  }
-  if (!custom) {
-    $("password").value = local
-      ? (rejecting() ? "incorrect" : "practice123")
-      : (rejecting() ? "incorrectPassword" : "Password123");
-  }
-  $("hint").textContent = custom ? "Use a dedicated test account. Reports omit credentials." :
-    local ? "This simulated login stays on your device." : "Practice Test Automation · Use only the public demo account.";
+  $("site").href = item.url;
+  $("site").textContent = $("site").href;
+  $("username").readOnly = $("password").readOnly = !local;
+  if (changedSite) $("username").value = item.username;
+  $("password").value = rejecting() ? item.rejected : item.password;
+  $("hint").textContent = local ? "Use synthetic data. This form runs on your device." :
+    "Uses the site's public practice account. One submission per browser.";
+}
+function checkBrowsers() {
+  const first = $("browsers").querySelector("input");
+  first.setCustomValidity($("browsers").querySelector(":checked") ? "" : "Select at least one browser.");
 }
 form.onchange = event => {
   if (event.target.name === "profile") configure(true);
   if (event.target.name === "expected") configure(false);
+  if (event.target.name === "browsers") checkBrowsers();
 };
 function display(status, message, step) {
   screenPanel.dataset.state = status;
@@ -53,7 +48,7 @@ function display(status, message, step) {
       i > step ? "" : status === "Running" ? "active" : "stop";
   });
 }
-function record({result,report}) {
+function record(result) {
   $("empty").hidden = true;
   $("count").textContent = Number($("count").textContent) + 1;
   const row = document.createElement("div");
@@ -65,22 +60,27 @@ function record({result,report}) {
     return child;
   }
   add("b", result.status).className = result.status;
-  add("strong", result.site);
+  add("strong", result.browser + " " + result.version + " · " + result.site);
   add("small", (result.expected === "Accepted" ? "Expected sign-in" : "Expected rejection") + " · " + result.seconds + " s · " + result.when.slice(11));
-  if (report) {
-    const link = add("a","View report");
-    link.href = report;
-    link.target = "_blank";
-    link.rel = "noopener";
-  } else add("span", "Report could not be saved");
+  add("small",result.message);
+  if (result.screenshot) row.append(linkTo(result.screenshot,"Screenshot"));
   $("rows").prepend(row);
+}
+function linkTo(url, text) {
+  const link = document.createElement("a");
+  link.href = url;
+  link.textContent = text;
+  link.target = "_blank";
+  link.rel = "noopener";
+  return link;
 }
 form.onsubmit = async event => {
   event.preventDefault();
   if (busy) return;
   const req = Object.fromEntries(new FormData(form));
-  req.authorized = $("authorized").checked;
-  if (profile() === "custom") $("password").value = "";
+  req.browsers = new FormData(form).getAll("browsers");
+  $("summary").hidden = true;
+  const results = [];
   reveal(false);
   busy = true;
   form.inert = true;
@@ -92,7 +92,7 @@ form.onsubmit = async event => {
   if (screenPanel.getBoundingClientRect().top < 0 || window.innerWidth <= 900) {
     screenPanel.scrollIntoView({block:"start", behavior:"smooth"});
   }
-  display("Running","Starting a clean Chrome session…",0);
+  display("Running","Starting a fresh browser session…",0);
   try {
     const response = await fetch("run", {
       method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(req)
@@ -113,14 +113,22 @@ form.onsubmit = async event => {
       for (const line of lines) {
         const data = JSON.parse(line);
         if (data.result) {
-          const r = data.result;
-          display(r.status,r.message,r.step);
-          $("timer").textContent = r.seconds.toFixed(2)+" s";
-          record(data);
+          record(data.result);
+          results.push(data.result);
+          continue;
+        }
+        if (data.status) {
+          const decisive = results.find(r => r.status === data.status);
+          const message = results.map(r => r.browser + " · " + r.status).join("  /  ");
+          display(data.status,message,decisive.step);
+          $("timer").textContent = data.seconds.toFixed(2)+" s";
+          $("summary").replaceChildren(data.report ? linkTo(data.report,"View comparison report →") :
+            "Report could not be saved");
+          $("summary").hidden = false;
           return;
         }
         step = data.step;
-        display("Running",steps[step].textContent+"…",step);
+        display("Running",data.browser+" · "+steps[step].textContent+"…",step);
       }
     }
   } catch {
@@ -133,7 +141,26 @@ form.onsubmit = async event => {
     $("run").querySelector("span").textContent = "Run login test";
   }
 };
-if (location.protocol === "http:") {
+async function setup() {
+  const response = await fetch("catalog");
+  const catalog = await response.json();
+  sites = catalog.sites;
+  for (const [key,item] of Object.entries(sites)) {
+    $("profile").add(new Option(item.name,key));
+  }
+  for (const [key,name] of Object.entries(catalog.browsers)) {
+    const label = document.createElement("label");
+    const input = document.createElement("input");
+    input.type = "checkbox";
+    input.name = "browsers";
+    input.value = key;
+    input.checked = key === "chrome";
+    label.append(input,name);
+    $("browsers").append(label);
+  }
   configure(true);
   $("run").disabled = false;
 }
+if (location.protocol === "http:") setup().catch(() => {
+  $("hint").textContent = "Could not load the website list. Restart the app.";
+});

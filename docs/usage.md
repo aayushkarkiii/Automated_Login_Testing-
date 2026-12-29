@@ -1,83 +1,48 @@
-# LoginCheck usage guide
+# Running LoginCheck
 
-[Back to the project overview](../README.md)
+[Overview](../README.md) · [Test plan](test-plan.md) · [Test cases](test-cases.md)
 
-Run one browser-based sign-in test from a local dashboard. Each run opens a fresh headless Chrome session, submits the form once and compares the visible result to the expected outcome.
+## Setup
 
-## Start the dashboard
-
-Install Python 3.10 or newer and Google Chrome. Clone this repository or extract its ZIP. Open a terminal in the repository root, where `app.py` and `requirements.txt` are located.
-
-**Windows**
-
-```powershell
-py -m venv .venv
-.venv\Scripts\python.exe -m pip install -r requirements.txt
-.venv\Scripts\python.exe app.py
-```
-
-**macOS or Linux**
+Install Python 3.10 or later and at least one desktop browser. From the project root, create a virtual environment with `python -m venv .venv`. Activate it with `.venv\Scripts\Activate.ps1` in Windows PowerShell or `source .venv/bin/activate` on macOS or Linux. Use `python3` if required.
 
 ```sh
-python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
-.venv/bin/python app.py
+python -m pip install -r requirements.txt
+python app.py
 ```
 
-After setup, use just the last command to start the dashboard. Keep the terminal open. If your browser does not open automatically, copy the full local link printed in the terminal. The port and private link change on restart. Stop with Ctrl+C.
+Open the private address printed in the terminal if the dashboard does not open automatically. The port and private link change after a restart. Keep the terminal open and stop the server with Ctrl+C.
 
-Selenium Manager may need internet access on the first test to obtain a matching ChromeDriver. You can also install a matching ChromeDriver on your PATH. Use an up-to-date browser for the dashboard.
+## One form for all sites
 
-## Try these checks
+![Website selection and browser controls](screenshots/setup.png)
 
-1. Choose **Local practice** and click **Run login test**. The built-in form accepts `tester` with `practice123`. This is a UI simulation with no real account.
-2. Select **Sign-in is rejected**. This preset fills a deliberately incorrect password. Run again. A visible error is the expected result, so the test passes.
-3. Keep **Sign-in is rejected** selected and change the local password back to `practice123`. The sign-in succeeds, so this test fails.
-4. Open **View report**. Reports are also available in the project's `reports/` folder after shutdown.
+The site link opens the exercise for manual inspection. Selecting a site alone does not submit a login. Choose the expected outcome before editing local input values. Changing the outcome resets the password. For public exercises, both input fields are read-only and the server supplies the example data. Never enter personal credentials.
 
-## Online demo
+Each selected browser runs sequentially. The status panel shows the active browser and step. **Browser results** lists each completed check. Open **View comparison report** to compare browser versions, observed outcomes, elapsed time and screenshots. The latest report is available from the status panel. Earlier files remain under `reports/`.
 
-Select **Online demo** to try [Practice Test Automation](https://practicetestautomation.com/practice-test-login/). This public exercise requires internet access. Use only the example credentials it provides.
+| Result | Interpretation |
+|---|---|
+| Passed | A visible success or rejection marker matched the expected outcome. |
+| Failed | The opposite marker appeared. Review the screenshot and verify the test expectation. |
+| Inconclusive | No reliable verdict. Check the browser, driver, page or selectors. A timeout alone cannot establish rejection. |
 
-| Expected outcome | Username | Prefilled password | Evidence of a passing test |
-| --- | --- | --- | --- |
-| Sign-in succeeds | `student` | `Password123` | The Log out link appears on the success page. |
-| Sign-in is rejected | `student` | `incorrectPassword` | The login page displays an error. |
+A failed check takes precedence in a combined verdict. Otherwise any inconclusive result makes the comparison inconclusive. Inspect every row before reporting a browser discrepancy.
 
-Choose the expected outcome and click **Run login test**. If the site is unavailable or its layout changes, the result may be inconclusive.
+## Automated runs
 
-## Test an authorized site
+```sh
+python run_tests.py --browsers chrome firefox --open
+python run_tests.py --browsers edge
+```
 
-Use a trusted staging site and a dedicated test account. Select **Custom site**, enter the final login URL and test credentials, choose the expected result and confirm you have permission. A rejection test requires an error selector and test inputs that the site should reject. Check your site's lockout policy first.
+Each browser repeats the same suite, including configuration checks that do not launch a browser. The suite starts its own local server. It checks public website selections without submitting anything to those websites. In the suite, a test that deliberately triggers a mismatch passes when LoginCheck correctly reports failure. Nested checks are part of their parent test.
 
-For a local walkthrough, copy the URL shown under **Local practice**, switch to **Custom site**, and paste the URL. Enter the practice credentials above. You can leave the form controls blank. Use `#logout` for the signed-in element and `[role=alert]` for the error.
+The command prints the HTML path and exits with a nonzero status for errors, failures or no tests. Use `python -m unittest discover -v` for terminal output only.
 
-| Field | Default behavior | Example CSS override |
-| --- | --- | --- |
-| Username | One visible text or email input | `#username` |
-| Password | One visible password input | `#password` |
-| Submit button | One visible submit control | `button[type=submit]` |
-| Signed-in element | Common logout IDs, test attributes and links | `[data-testid="account-menu"]` |
-| Login error element | No error detection unless supplied | `#login-error` |
+## Troubleshooting and evidence
 
-For reliable results, provide both outcome selectors. Inspect the element in the browser's developer tools and choose a stable ID or test attribute that becomes visible only after submission. Expand **Form controls** if the auto-detected inputs are ambiguous.
-
-- **Passed** means the expected marker appeared.
-- **Failed** means the opposite marker appeared.
-- **Inconclusive** means the test could not establish a result. Check the selectors, browser, page and network. A timeout alone never counts as a rejection. A submission may already have occurred.
-
-This checks visible UI behavior. It does not verify server-side session security. Use a single-step, top-level form on HTTPS (HTTP is allowed for loopback). The login page, declared form target and result must share the same origin. Cross-site SSO, popups, iframes, MFA and CAPTCHAs are unsupported. Sites can use JavaScript to send form data elsewhere. Only test sites you trust.
-
-## Local data
-
-The dashboard listens on 127.0.0.1. Keep its link private. The runner processes the credentials in memory and provides them to the selected site. The custom password field clears on submission. Decline any browser prompt to save passwords. HTML reports contain the site origin or practice label, time, duration, expected outcome, steps and result. They omit credentials, URL paths, query strings, screenshots and page contents. The test site may maintain its own logs. Delete reports you no longer need.
-
-## Verify the project
-
-Run the checks from the repository root with the same virtual environment. The suite uses the local practice page and requires Chrome. It does not submit data to external login sites.
-
-On Windows, run `.venv\Scripts\python.exe run_tests.py --open`.
-
-On macOS or Linux, run `.venv/bin/python run_tests.py --open`.
-
-Each run saves `reports/suite-<timestamp>.html`, including when tests fail. Omit `--open` for unattended runs. The terminal prints the saved path and any tracebacks. The HTML file lists outcomes and elapsed times by test. Expand a group to review individual checks. The two manual bug reproductions are separate. For terminal output only, use `python -m unittest discover -v`.
+- **Browser cannot start** — Check the selected browser installation. On restricted networks, install a matching ChromeDriver, geckodriver or Microsoft Edge WebDriver on PATH. Nonstandard browser locations can be specified with `CHROME_BINARY`, `FIREFOX_BINARY` or `EDGE_BINARY`.
+- **No screenshot** — A browser must reach the intended page. Startup errors, an origin change, a closed window or a write failure can leave no image. The original result still stands.
+- **Public page changes** — Check the published exercise manually. Update its selectors in `logincheck/sites.py` only after confirming the page changed. Keep automated reruns on the built-in form.
+- **Evidence handling** — Reports omit entered credentials. The runner hides input controls before capture, but screenshots may still show messages or other page text. Review and redact evidence before sharing. Keep the HTML and its relative `screenshots/` directory together. Delete local evidence when no longer required.

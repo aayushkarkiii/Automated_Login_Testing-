@@ -1,6 +1,8 @@
-# LoginCheck bug reports
+# LoginCheck bug history
 
 [All test cases](test-cases.md) · [Setup guide](usage.md)
+
+These reports preserve earlier findings. The current dashboard uses a fixed site list and has no custom selector inputs. The steps below apply only to the earlier build.
 
 Both issues were reproduced twice on revision `d7afc52` using Linux, Python 3.12.14, Selenium 4.55.0, Chromium 156.0.8078.79 and ChromeDriver 156.0.8078.80. Only the local dashboard and practice form were used. Start with `python app.py` and open a fresh dashboard for each attempt.
 
@@ -8,7 +10,7 @@ Both issues were reproduced twice on revision `d7afc52` using Linux, Python 3.12
 
 **A required error selector containing only spaces starts a browser run**
 
-Open · Low severity · [TC-22](test-cases.md#custom-site-using-the-same-local-form)
+Retired with the selector interface · Low severity · [TC-22](test-cases.md#runner-checks)
 
 1. Copy the **Local practice** login URL and switch to **Custom site**.
 2. Paste that URL and select **Sign-in is rejected**.
@@ -29,7 +31,7 @@ Open · Low severity · [TC-22](test-cases.md#custom-site-using-the-same-local-f
 
 **A hidden custom selector can block a Local practice run**
 
-Open · Medium severity · [TC-23](test-cases.md#custom-site-using-the-same-local-form)
+Retired with the selector interface · Medium severity · [TC-23](test-cases.md#runner-checks)
 
 1. Select **Custom site**. Leave the URL and credentials empty.
 2. In **Signed-in element**, paste a hash sign followed by 16,384 copies of the letter `a`. Generate the value locally with `python -c "print('#' + 'a' * 16384)"`.
@@ -42,7 +44,7 @@ Open · Medium severity · [TC-23](test-cases.md#custom-site-using-the-same-loca
 
 **Impact** — A valid practice run is blocked by an invisible field. The unusually long input makes this uncommon.
 
-**Cause** — [The dashboard](../web/ui.js) serializes the hidden selector along with the practice fields. [The server](../app.py) rejects requests larger than 16,384 bytes before it selects the practice configuration.
+**Cause** — [The dashboard](https://github.com/aayushkarkiii/Automated_Login_Testing-/blob/d7afc52/web/ui.js) serializes the hidden selector along with the practice fields. [The server](https://github.com/aayushkarkiii/Automated_Login_Testing-/blob/d7afc52/app.py) rejects requests larger than 16,384 bytes before it selects the practice configuration.
 
 **Workaround** — Reload the dashboard or clear the selector under Custom site before returning to Local practice.
 

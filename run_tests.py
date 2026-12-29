@@ -1,24 +1,12 @@
-"""Run LoginCheck's local unittest suite and save a self-contained HTML report."""
+"""Run LoginCheck's local unittest suite and save an HTML report with links to failure evidence."""
 import argparse
 import unittest
 import webbrowser
-from collections import Counter
-from dataclasses import dataclass, field
 from datetime import datetime, timezone
-from html import escape
-from pathlib import Path
 from time import monotonic
 
-ROOT = Path(__file__).resolve().parent
-
-
-@dataclass
-class Entry:
-    name: str
-    status: str = "Passed"
-    seconds: float = 0
-    cases: list = field(default_factory=list)
-    problem: str = ""
+from logincheck.browsers import BROWSERS, ROOT, save_png, suite_browser, suite_evidence
+from logincheck.reports import Entry, save_report
 
 
 class ReportResult(unittest.TextTestResult):
@@ -30,10 +18,17 @@ class ReportResult(unittest.TextTestResult):
     def startTest(self, test):
         super().startTest(test)
         self.started = self.previous = monotonic()
-        self.current = Entry(test.id())
+        self.token = suite_evidence.set({})
+        self.current = Entry(test.id(), browser=BROWSERS[suite_browser.get()])
         self.entries.append(self.current)
 
     def stopTest(self, test):
+        evidence = suite_evidence.get()
+        if evidence.get("version"):
+            self.current.browser += " " + evidence["version"]
+        if self.current.status in ("Error", "Failed") and evidence.get("png"):
+            self.current.screenshot = save_png(evidence.get("png"))
+        suite_evidence.reset(self.token)
         self.current.seconds = monotonic() - self.started
         self.current = None
         super().stopTest(test)
@@ -42,7 +37,7 @@ class ReportResult(unittest.TextTestResult):
         # A class fixture can fail outside startTest/stopTest.
         row = self.current
         if row is None:
-            row = Entry(test.id())
+            row = Entry(test.id(), browser=BROWSERS[suite_browser.get()])
             self.entries.append(row)
         if row.status != "Error":
             row.status = status
@@ -78,7 +73,11 @@ class ReportResult(unittest.TextTestResult):
         # Only include descriptive case labels. Raw parameters may contain test inputs.
         label = getattr(subtest, "params", {}).get("case")
         label = label or f"Check {len(self.current.cases) + 1}"
-        self.current.cases.append(Entry(str(label), status, now - self.previous))
+        case = Entry(str(label), status, now - self.previous)
+        data = suite_evidence.get().pop("png", None)
+        if status in ("Failed", "Error"):
+            case.screenshot = save_png(data)
+        self.current.cases.append(case)
         self.previous = now
 
     def addSubTest(self, test, subtest, err):
@@ -90,69 +89,30 @@ class ReportResult(unittest.TextTestResult):
         self.case(subtest, status)
 
 
-def row_html(entry):
-    name = entry.name if "(" in entry.name else entry.name.rsplit(".", 1)[-1]
-    title = escape(name.removeprefix("test_").replace("_", " ").capitalize())
-    if entry.cases:
-        cases = "".join(f"<li>{escape(c.name)} · <b class='{c.status}'>{c.status}</b> · "
-                        f"{c.seconds:.3f} s</li>" for c in entry.cases)
-        title = (f"<details open><summary>{title} ({len(entry.cases)})</summary>"
-                 f"<ul>{cases}</ul></details>")
-    if entry.problem:
-        title += f"<small>{escape(entry.problem)} · See terminal for details</small>"
-    return (f"<tr><td>{title}</td><td><b class='{entry.status}'>{entry.status}</b></td>"
-            f"<td>{entry.seconds:.3f} s</td></tr>")
+class BrowserSuite(unittest.TestSuite):
+    def __init__(self, name):
+        super().__init__([unittest.TestLoader().discover(str(ROOT / "tests"), top_level_dir=str(ROOT))])
+        self.name = name
 
-
-def save_report(result, started, elapsed, folder=ROOT / "reports"):
-    folder.mkdir(exist_ok=True, parents=True)
-    path = folder / started.strftime("suite-%Y%m%d-%H%M%S-%f.html")
-    counts = Counter(r.status for r in result.entries)
-    status = "Passed" if result.wasSuccessful() else "Failed"
-    if not result.entries:
-        status = "No tests"
-    elif status == "Passed" and not counts["Passed"]:
-        status = "No passes"
-    summary = "".join(f"<span>{key} · {counts[key]}</span>"
-                      for key in ("Passed", "Failed", "Error", "Skipped", "Expected failure")
-                      if key != "Expected failure" or counts[key])
-    rows = "".join(row_html(r) for r in result.entries)
-    path.write_text(f"""<!doctype html>
-<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
-<title>LoginCheck · Suite report · {status}</title>
-<style>
-body{{background:#f3f6fc;color:#182139;margin:0;font:16px/1.5 system-ui}}
-main{{max-width:900px;margin:4vh auto;padding:0 4%}}
-header{{background:#192954;color:white;padding:24px;border-radius:18px}}
-h1{{margin:8px 0;font-size:28px}}header div{{display:flex;flex-wrap:wrap;gap:12px;margin-top:16px}}
-span{{background:#304475;padding:5px 12px;border-radius:8px}}
-table{{background:white;width:100%;border-collapse:collapse;margin:20px 0}}
-td,th{{padding:14px;text-align:left;vertical-align:top;border-bottom:1px solid #dbe2ef}}
-th{{color:#536183}}td:last-child,th:last-child{{text-align:right;white-space:nowrap}}
-summary{{cursor:pointer}}ul{{font-size:14px;padding-left:22px;color:#54617c}}
-small{{display:block;color:#8d2441}}.Passed{{color:#087451}}.Failed,.Error{{color:#b31c40}}
-@media(max-width:560px){{body,ul{{font-size:13px}}td,th{{padding:6px}}td{{overflow-wrap:anywhere}}}}
-</style>
-<main><header>LoginCheck &nbsp; / &nbsp; Automated tests
-<h1>{status} · {result.testsRun} tests run</h1>
-{started:%Y-%m-%d %H:%M:%S UTC} &nbsp; · &nbsp; {elapsed:.2f} seconds
-<div>{summary}</div></header>
-<table><thead><tr><th>Test</th><th>Result</th><th>Time</th></tr></thead><tbody>{rows}</tbody></table>
-<p>Nested checks are included in their parent test. Their times include setup or work since
-the previous check. Manual bug reproductions are outside this suite.</p></main></html>""",
-                    encoding="utf-8")
-    return path
+    def run(self, result, debug=False):
+        token = suite_browser.set(self.name)
+        try:
+            print(f"\nTesting with {BROWSERS[self.name]}", flush=True)
+            return super().run(result, debug)
+        finally:
+            suite_browser.reset(token)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--open", action="store_true", help="Open the report in your browser")
+    parser.add_argument("--browsers", nargs="+", choices=list(BROWSERS), default=["chrome"])
     args = parser.parse_args()
     started = datetime.now(timezone.utc)
     start = monotonic()
-    suite = unittest.defaultTestLoader.discover(str(ROOT / "tests"), top_level_dir=str(ROOT))
+    suite = unittest.TestSuite(BrowserSuite(name) for name in dict.fromkeys(args.browsers))
     result = unittest.TextTestRunner(verbosity=2, resultclass=ReportResult).run(suite)
-    path = save_report(result, started, monotonic() - start)
+    path = save_report(result.entries, started, monotonic() - start, suite=True)
     print(f"HTML report: {path}")
     if args.open:
         webbrowser.open(path.as_uri())
