@@ -76,6 +76,8 @@ The dashboard listens on 127.0.0.1. Keep its link private. The runner processes 
 
 Run the checks from the repository root with the same virtual environment. The suite uses the local practice page and requires Chrome. It does not submit data to external login sites.
 
-On Windows, run `.venv\Scripts\python.exe -m unittest discover -v`.
+On Windows, run `.venv\Scripts\python.exe run_tests.py --open`.
 
-On macOS or Linux, run `.venv/bin/python -m unittest discover -v`.
+On macOS or Linux, run `.venv/bin/python run_tests.py --open`.
+
+Each run saves `reports/suite-<timestamp>.html`, including when tests fail. Omit `--open` for unattended runs. The terminal prints the saved path and any tracebacks. The HTML file lists outcomes and elapsed times by test. Expand a group to review individual checks. The two manual bug reproductions are separate. For terminal output only, use `python -m unittest discover -v`.

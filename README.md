@@ -25,10 +25,21 @@ Choose **Local practice** → **Run login test** → **View report**. For a live
 - [Two open bug reports](docs/bug-reports.md) include reproduction steps, observed behavior, workarounds and retest instructions.
 - [Automated tests](tests/test_check.py) run against the local practice site. The two open issues were verified separately.
 
+## Generate a test report
+
+With the dependencies installed, run this command from the project folder.
+
+```sh
+python run_tests.py --open
+```
+
+The runner starts its own local dashboard, runs the automated tests and saves a new HTML file in `reports/`. Omit `--open` to save without opening your browser. Check the terminal for failure details. The manual bug reproductions are separate.
+
 ## Project structure
 
 ```text
 LoginCheck/
+├── run_tests.py      Automated suite and HTML report
 ├── app.py            Local dashboard server
 ├── check.py          Selenium checks and HTML reports
 ├── requirements.txt  Python dependencies
